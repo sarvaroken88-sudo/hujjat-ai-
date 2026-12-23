@@ -2,12 +2,19 @@ const TOKEN_STORAGE_KEY = 'hujjat_access_token';
 const ADMIN_TOKEN_STORAGE_KEY = 'hujjat_admin_token';
 
 let memoryToken: string | null =
-  typeof window !== 'undefined' ? window.sessionStorage.getItem(TOKEN_STORAGE_KEY) : null;
+  typeof window !== 'undefined' ? window.localStorage.getItem(TOKEN_STORAGE_KEY) : null;
 
 let memoryAdminToken: string | null =
-  typeof window !== 'undefined' ? window.sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) : null;
+  typeof window !== 'undefined' ? window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) : null;
 
 export function getAccessToken(): string | null {
+  if (!memoryToken && typeof window !== 'undefined') {
+    try {
+      memoryToken = window.localStorage.getItem(TOKEN_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
   return memoryToken;
 }
 
@@ -16,9 +23,9 @@ export function setAdminToken(token: string | null): void {
   if (typeof window === 'undefined') return;
   try {
     if (token) {
-      window.sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+      window.localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
     } else {
-      window.sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+      window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
     }
   } catch {
     // Ignore storage errors inside restricted contexts
@@ -30,9 +37,9 @@ export function setAccessToken(token: string | null): void {
   if (typeof window === 'undefined') return;
   try {
     if (token) {
-      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
     } else {
-      window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
     }
   } catch {
     // Ignore storage errors inside restricted contexts
@@ -93,8 +100,16 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  if (memoryToken) {
-    headers.set('Authorization', `Bearer ${memoryToken}`);
+  const activeToken = getAccessToken();
+  if (activeToken) {
+    headers.set('Authorization', `Bearer ${activeToken}`);
+  }
+  if (!memoryAdminToken && typeof window !== 'undefined') {
+    try {
+      memoryAdminToken = window.localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
   }
   if (memoryAdminToken && path.startsWith('/api/admin')) {
     headers.set('X-Admin-Token', memoryAdminToken);

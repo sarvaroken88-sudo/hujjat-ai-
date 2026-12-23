@@ -79,16 +79,24 @@ export function generateOpaqueToken(): string {
 interface AccessTokenPayload {
   sub: string;
   role: 'user' | 'admin';
+  email?: string;
+  fullName?: string;
+  planCode?: 'free' | 'pro' | 'business';
   iat: number;
   exp: number;
 }
 
-export function signAccessToken(user: Pick<UserRecord, 'id' | 'role'>): string {
+export function signAccessToken(
+  user: Pick<UserRecord, 'id' | 'role'> & Partial<Pick<UserRecord, 'email' | 'fullName' | 'planCode'>>
+): string {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const now = Math.floor(Date.now() / 1000);
   const payload: AccessTokenPayload = {
     sub: user.id,
     role: user.role,
+    email: user.email,
+    fullName: user.fullName,
+    planCode: user.planCode,
     iat: now,
     exp: now + ACCESS_TTL_SECONDS,
   };
@@ -236,7 +244,31 @@ export function requireAuth(
   }
 
   const db = getDb();
-  const user = db.users.find((u) => u.id === payload.sub);
+  let user = db.users.find((u) => u.id === payload.sub);
+  // On serverless hosts (/tmp resets across cold starts), recover verified session user from signed JWT claims.
+  if (!user && IS_SERVERLESS && payload.email) {
+    const nowIso = new Date().toISOString();
+    user = {
+      id: payload.sub,
+      fullName: payload.fullName || payload.email.split('@')[0] || 'Foydalanuvchi',
+      email: payload.email,
+      companyName: null,
+      passwordHash: '',
+      role: payload.role === 'admin' ? 'admin' : 'user',
+      planCode: payload.planCode || 'free',
+      emailVerified: true,
+      emailVerifyTokenHash: null,
+      passwordResetTokenHash: null,
+      passwordResetExpiresAt: null,
+      isBlocked: false,
+      preferredDepth: 'standard',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      lastLoginAt: nowIso,
+    };
+    db.users.push(user);
+    saveDb(db);
+  }
   if (!user) {
     res.status(401).json({
       success: false,

@@ -33,8 +33,8 @@
       "isBlocked": false,
       "preferredDepth": "standard",
       "createdAt": "2026-12-23T15:01:38.347Z",
-      "updatedAt": "2026-12-23T15:38:12.342Z",
-      "lastLoginAt": "2026-12-23T15:38:12.342Z"
+      "updatedAt": "2026-12-23T15:42:55.033Z",
+      "lastLoginAt": "2026-12-23T15:42:55.033Z"
     }
   ],
   "sessions": [
@@ -61,6 +61,14 @@
       "userAgent": "node",
       "createdAt": "2026-12-23T15:38:12.344Z",
       "expiresAt": "2027-01-22T15:38:12.344Z"
+    },
+    {
+      "id": "ses_a91cf4c747d640dfa026",
+      "userId": "user_demo_hujjat",
+      "tokenHash": "4c55cd0067c832b64cc307946ec7ccb0c9de372371e29772ea733b268445332f",
+      "userAgent": "node",
+      "createdAt": "2026-12-23T15:42:55.035Z",
+      "expiresAt": "2027-01-22T15:42:55.035Z"
     }
   ],
   "plans": [
@@ -404,6 +412,16 @@
   ],
   "payments": [],
   "auditLogs": [
+    {
+      "id": "log_c2cbd774d9b06c41b477",
+      "createdAt": "2026-12-23T15:42:55.034Z",
+      "actorId": "user_demo_hujjat",
+      "actorEmail": "demo@hujjat-ai.uz",
+      "action": "USER_LOGIN",
+      "targetType": "user",
+      "targetId": "user_demo_hujjat",
+      "details": "Tizimga kirdi"
+    },
     {
       "id": "log_074c1c8fc525c754db5a",
       "createdAt": "2026-12-23T15:38:19.607Z",
