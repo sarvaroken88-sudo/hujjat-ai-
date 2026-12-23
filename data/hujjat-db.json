@@ -1,0 +1,561 @@
+{
+  "users": [
+    {
+      "id": "usr_b0db73ef10246f40b664",
+      "fullName": "sarvar",
+      "email": "sarvaroken88@gmail.com",
+      "passwordHash": "scrypt:4a403d697d7747b29f02b02857c97d80:f1a49116790037ecc8837b6eef181fda62d546e363ce2c70871d4a5633c80498bbe255c0e29529d0fb4ed8f064566df529f71446b031f84535520501a2ee113e",
+      "companyName": "jjs",
+      "role": "user",
+      "planCode": "free",
+      "emailVerified": true,
+      "emailVerifyTokenHash": null,
+      "passwordResetTokenHash": null,
+      "passwordResetExpiresAt": null,
+      "isBlocked": false,
+      "preferredDepth": "standard",
+      "createdAt": "2026-12-23T04:08:58.459Z",
+      "updatedAt": "2026-12-23T04:09:06.150Z",
+      "lastLoginAt": "2026-12-23T04:08:58.459Z"
+    },
+    {
+      "id": "user_demo_hujjat",
+      "fullName": "Demo Foydalanuvchi",
+      "email": "demo@hujjat-ai.uz",
+      "companyName": "Hujjat AI Demo",
+      "passwordHash": "scrypt:57d6b27575a471f659cbc7a986c5abd1:b4bec5f4e389a38dd42a35f26035ccf9a2821bd6bdad8fd80d253ff3274ce46fb91e60185c077c8a673379ce5d5d6129e96302d37c4be8b1226caf56e9f772ef",
+      "role": "user",
+      "planCode": "pro",
+      "emailVerified": true,
+      "emailVerifyTokenHash": null,
+      "passwordResetTokenHash": null,
+      "passwordResetExpiresAt": null,
+      "isBlocked": false,
+      "preferredDepth": "standard",
+      "createdAt": "2026-12-23T15:01:38.347Z",
+      "updatedAt": "2026-12-23T15:01:38.475Z",
+      "lastLoginAt": "2026-12-23T15:01:38.475Z"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "ses_b26a590460dcb4b639d5",
+      "userId": "usr_b0db73ef10246f40b664",
+      "tokenHash": "e1711cb0023ba252bd3e189a0f6508df3d8fc8cd819f1f80d02e86147134e04b",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "createdAt": "2026-12-23T04:08:58.519Z",
+      "expiresAt": "2027-01-22T04:08:58.519Z"
+    },
+    {
+      "id": "ses_9ab34d0cfc1edd73923a",
+      "userId": "user_demo_hujjat",
+      "tokenHash": "6539334cdf45d8f1da99df64558af0f28f06780e613690e71a62b2a490346b15",
+      "userAgent": "node",
+      "createdAt": "2026-12-23T15:01:38.477Z",
+      "expiresAt": "2027-01-22T15:01:38.477Z"
+    }
+  ],
+  "plans": [
+    {
+      "id": "free",
+      "name": "Bepul",
+      "audience": "Sinab ko‘rish va shaxsiy hujjatlar uchun",
+      "priceMonthlyUzs": 0,
+      "monthlyLimit": 5,
+      "maxFileSizeMb": 5,
+      "chatEnabled": false,
+      "prioritySupport": false,
+      "highlighted": false,
+      "features": [
+        "Oyiga 5 ta hujjat tahlili",
+        "Maksimal fayl hajmi 5 MB",
+        "Xavfli bandlar va oddiy izoh",
+        "PDF / DOCX / JPG / PNG / TXT",
+        "Zero-Retention maxfiylik"
+      ]
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "audience": "Faol mutaxassislar va tadbirkorlar uchun",
+      "priceMonthlyUzs": 99000,
+      "monthlyLimit": 50,
+      "maxFileSizeMb": 15,
+      "chatEnabled": true,
+      "prioritySupport": false,
+      "highlighted": true,
+      "features": [
+        "Oyiga 50 ta hujjat tahlili",
+        "Maksimal fayl hajmi 15 MB",
+        "Hujjat bo‘yicha AI bilan suhbat",
+        "Batafsil jarima va majburiyatlar jadvali",
+        "Saqlangan tahlillar va chop etish"
+      ]
+    },
+    {
+      "id": "business",
+      "name": "Business",
+      "audience": "Kompaniyalar va yuridik bo‘limlar uchun",
+      "priceMonthlyUzs": 299000,
+      "monthlyLimit": 300,
+      "maxFileSizeMb": 25,
+      "chatEnabled": true,
+      "prioritySupport": true,
+      "highlighted": false,
+      "features": [
+        "Oyiga 300 ta hujjat tahlili",
+        "Maksimal fayl hajmi 25 MB",
+        "Cheksiz hujjat bo‘yicha AI suhbat",
+        "Ustuvor texnik yordam",
+        "Barcha tahlillarni eksport qilish"
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc_ecd665e18263d5d92b38",
+      "userId": "usr_b0db73ef10246f40b664",
+      "fileName": "photo_2026-12-18_12-00-27.jpg",
+      "mimeType": "image/jpeg",
+      "fileSizeBytes": 130568,
+      "category": "Bank / Kredit",
+      "title": "ijara",
+      "summary": "Ushbu hujjat “ИПОТЕКА-БАНК” АТИБ Шайхонтохур филиали томонидан 2026-yil 18-dekabr kuni soat 11:52:31 da ERGASHEV NAVRUZ KULMURATOVICH dan 60,650,000.00 so‘m naqd pul qabul qilinganini tasdiqlovchi bank xabarnomasidir (kvitansiya). To‘lov 23230000962621196100 hisobvarag‘iga qabul qilingan bo‘lib, kassa qismida kassir imzosi mavjud. Biroq to‘lov maqsadida kredit shartnomasi raqami ko‘rsatilmagani, “банк хизмат хаки” hamda “КРЕДИТ ТЎЛОВИ” iboralari birga yozilgani, shuningdek bank muhri (shtampi) va mijoz imzosi yo‘qligi sababli hujjatni bank orqali qo‘shimcha tekshirib qo‘yish maqsadga muvofiq.",
+      "plainLanguageExplanation": "Oddiy qilib aytganda, bu shartnoma emas, balki siz bank kassasiga naqd pul topshirganingizni ko‘rsatadigan to‘lov cheki (xabarnoma)dir. Hujjatga ko‘ra, 2026-yil 18-dekabr kuni soat 11:52:31 da Toshkent shahridagi “ИПОТЕКА-БАНК” АТИБ Шайхонтохур филиалиning 00425/03-Universal kas (Bank) kassasida ERGASHEV NAVRUZ KULMURATOVICH tomonidan 60,650,000.00 so‘m naqd pul to‘langan. Pulni kassir Абдурахмонова Дилдора Абдувалиевна qabul qilib, chap tomondagi “Кассир имзоси” joyiga imzo qo‘ygan. Amaliyot 42500238310904/589/91 raqamli reyestr bilan qayd etilgan. E’tibor berish kerak bo‘lgan muhim jihatlar bor: birinchidan, “Тўлов мақсади” qismida ham “банк хизмат хаки” (“Оплата услуг”), ham “КРЕДИТ ТЎЛОВИ 00425” deb yozilgan, lekin qaysi kredit shartnomasi uchun va qancha qismi kreditga, qancha qismi xizmat haqiga o‘tgani aniq ko‘rsatilmagan; ikkinchidan, “ИНН” katagi bo‘sh qoldirilgan; uchinchidan, “Мижоз имзоси” joyida imzo yo‘q va varaqda bankning dumaloq muhri yoki to‘lov qabul qilinganini bildiruvchi shtamp ko‘rinmaydi; to‘rtinchidan, summa faqat raqam bilan yozilgan, so‘z bilan takrorlanmagan. Ushbu tahlil yuridik maslahat emas, balki hujjat mazmunini tushunishga yordam beruvchi axborot-tahliliy izohdir.",
+      "riskLevel": "medium",
+      "riskReason": "Hujjatda to‘lov summasi, sana, vaqt, kassir ismi-sharifi, reyestr raqami va kassir imzosi mavjud bo‘lsa-da, 60,650,000.00 so‘mlik yirik naqd to‘lov uchun kredit shartnomasi raqami yozilmagani, to‘lov maqsadida “банк хизмат хаки” / “Оплата услуг” va “КРЕДИТ ТЎЛОВИ” iboralari aralash keltirilgani, shuningdek bank muhri (shtampi) hamda mijoz imzosi qo‘yilmagani sababli o‘rtacha xavf darajasi belgilandi.",
+      "riskyClauses": [
+        {
+          "title": "To‘lov maqsadining noaniqligi va kredit shartnomasi raqami yo‘qligi",
+          "severity": "high",
+          "pageRef": "1-sahifa, o‘ng qism, “Тўлов мақсади” katagi",
+          "quote": "банк хизмат хаки КРЕДИТ ТЎЛОВИ 00425 Оплата услуг",
+          "explanation": "60,650,000.00 so‘m kabi katta summa uchun to‘lov maqsadida ikki xil mazmundagi yozuv (“банк хизмат хаки / Оплата услуг” va “КРЕДИТ ТЎЛОВИ”) birga keltirilgan. Shu bilan birga, qaysi kredit shartnomasi (raqami va sanasi) bo‘yicha to‘lov qilingani hamda pul asosiy qarzga, foizga yoki bank komissiyasiga yo‘naltirilgani ko‘rsatilmagan. Keyinchalik nizo chiqsa, bu to‘lov aynan qaysi majburiyatni yopganini isbotlash qiyinlashishi mumkin.",
+          "suggestion": "Bank filialidan yoki rasmiy ilovadan ushbu 42500238310904/589/91 reyestrli amaliyot bo‘yicha batafsil ko‘chirma (vipiska) olib, pul aynan kerakli kredit shartnomasiga to‘liq tushganini va xizmat haqi sifatida ortiqcha ushlab qolinmaganini tasdiqlatib olish tavsiya etiladi."
+        },
+        {
+          "title": "Bank muhri (shtampi) va mijoz imzosining yo‘qligi",
+          "severity": "medium",
+          "pageRef": "1-sahifa, chap va o‘ng pastki qismlar (“Кассир имзоси”, “Мижоз имзоси”)",
+          "quote": "Кассир имзоси: [imzo mavjud] | Мижоз имзоси: [bo‘sh]",
+          "explanation": "Hujjatda kassirning ko‘k ruchkadagi imzosi bor, ammo “Мижоз имзоси” qatori bo‘sh qolgan. Shuningdek, xabarnomada bankning dumaloq muhri yoki “ТЎЛАНДИ / ҚАБУЛ ҚИЛИНДИ” shtampi ko‘rinmaydi (faqat fon sifatida “ipotekabank otp group” logotipi bosilgan). Yirik naqd to‘lovlarda shtamp va to‘liq rasmiylashtirilgan rekvizitlar hujjatning isbotlovchi kuchini oshiradi.",
+          "suggestion": "Kassaga yoki bank filialiga murojaat qilib, xabarnomaga bank shtampi/muhrini qo‘ydirib olish hamda keyingi to‘lovlarda nusxalarda mijoz imzosi va bank shtampi bo‘lishini tekshirish kerak."
+        },
+        {
+          "title": "INN (STIR) rekviziti to‘ldirilmagan",
+          "severity": "low",
+          "pageRef": "1-sahifa, o‘ng qism, 3-qator",
+          "quote": "ҳ/р: 23230000962621196100 МФО: 00425 ИНН:",
+          "explanation": "Hujjatda bank hisobvarag‘i va MFO kodi bor, lekin “ИНН:” (soliq to‘lovchining identifikatsiya raqami) bo‘sh qoldirilgan. Garchi to‘lovchining F.I.Sh. va manzili yozilgan bo‘lsa-da, buxgalteriya yoki soliq tasdig‘i kerak bo‘lganda to‘ldirilmagan rekvizit qo‘shimcha aniqlashtirishni talab qilishi mumkin.",
+          "suggestion": "Agar ushbu hujjat soliq imtiyozi (masalan, ipoteka/ta’lim krediti) yoki hisobot uchun kerak bo‘lsa, bankdan STIR/JShShIR ko‘rsatilgan rasmiy to‘lov ma’lumotnomasini so‘rash maqsadga muvofiq."
+        },
+        {
+          "title": "To‘lov summasi so‘z bilan yozilmagan",
+          "severity": "low",
+          "pageRef": "1-sahifa, chap qism va o‘ng pastki qism (“Суммаси”, “Жами сумма”)",
+          "quote": "60,650,000.00 сўм | Суммаси: 60,650,000.00 | Жами сумма: 60,650,000.00",
+          "explanation": "Summa uchta joyda ham to‘g‘ri va bir xil raqamda ko‘rsatilgan, ammo so‘z bilan (masalan, “oltmish million olti yuz ellik ming so‘m”) yozilmagan. Naqd pul hujjatlarida summani so‘z bilan qayd etish xatolik yoki o‘zgartirish xavfini kamaytiradi.",
+          "suggestion": "Hujjatning asl nusxasini o‘zgartirmasdan saqlang va bank tizimidagi elektron kvitansiya yoki hisob ko‘chirmasidagi summa bilan solishtirib ko‘ring."
+        }
+      ],
+      "obligations": [
+        {
+          "party": "ERGASHEV NAVRUZ KULMURATOVICH (To‘lovchi / Mijoz)",
+          "obligation": "60,650,000.00 so‘m miqdorida naqd pulda to‘lovni amalga oshirganligi qayd etilgan. Hujjatdagi “Мижоз имзоси” qismi bo‘sh qolgan.",
+          "deadline": "18.12.2026 y., soat 11:52:31 (bajarilgan amaliyot sanasi)"
+        },
+        {
+          "party": "“ИПОТЕКА-БАНК” АТИБ Шайхонтохур филиали (kassir: Абдурахмонова Дилдора Абдувалиевна)",
+          "obligation": "00425/03-Universal kas (Bank) orqali 23230000962621196100 hisobvarag‘iga 60,650,000.00 so‘m naqd to‘lovni qabul qilgani haqida xabarnoma bergan va kassa qismiga imzo qo‘ygan.",
+          "deadline": "18.12.2026 y., soat 11:52:31 (qayd etilgan sana)"
+        }
+      ],
+      "financialTerms": [
+        {
+          "label": "To‘lov summasi",
+          "value": "60,650,000.00 сўм",
+          "note": "Chap qismda, “Суммаси” va “Жами сумма” kataklarida bir xil raqam bilan ko‘rsatilgan (so‘z bilan yozilmagan)."
+        },
+        {
+          "label": "To‘lov turi",
+          "value": "НАҚД ПУЛДА",
+          "note": "Bankning 00425/03-Universal kas (Bank) kassasi orqali qabul qilingan."
+        },
+        {
+          "label": "Hisobvaraq (ҳ/р)",
+          "value": "23230000962621196100",
+          "note": "O‘ng qismning 3 va 4-qatorlarida bir xil keltirilgan."
+        },
+        {
+          "label": "Bank MFO kodi",
+          "value": "00425",
+          "note": "“ИПОТЕКА-БАНК” АТИБ Шайхонтохур филиали kodi."
+        },
+        {
+          "label": "Reyestr raqami",
+          "value": "42500238310904/589/91",
+          "note": "Bank tizimida amaliyotni tekshirish va izlash uchun ishlatiladigan identifikatsiya raqami."
+        },
+        {
+          "label": "To‘lov maqsadi",
+          "value": "банк хизмат хаки КРЕДИТ ТЎЛОВИ 00425 Оплата услуг",
+          "note": "Kredit to‘lovi va bank xizmat haqi birga yozilgan; ulushlar va shartnoma raqami ko‘rsatilmagan."
+        }
+      ],
+      "deadlines": [
+        "To‘lov qabul qilingan sana va vaqt (chap qism): 18.12.2026, soat 11:52:31",
+        "Asosiy blankdagi sana (o‘ng qism): 18.12.2026 й.",
+        "Hujjatda kelgusidagi to‘lov yoki boshqa majburiyat muddatlari ko‘rsatilmagan."
+      ],
+      "recommendations": [
+        "Bankning rasmiy mobil ilovasi yoki filial operatoridan 23230000962621196100 hisobvarag‘i va kredit qoldig‘ini tekshirib, 60,650,000.00 so‘m to‘liq hamda to‘g‘ri maqsadga (kredit shartnomasi bo‘yicha) tushganini tasdiqlang.",
+        "“Тўлов мақсади” da “банк хизмат хаки” / “Оплата услуг” hamda “КРЕДИТ ТЎЛОВИ” iboralari aralash yozilgani sababli, summadan komissiya yoki xizmat haqi ushlab qolinmaganini aniqlashtiring.",
+        "Agar ushbu hujjat kredit yopilishi, sud yoki soliq hisobotlari uchun muhim bo‘lsa, bankdan kredit shartnomasi raqami ko‘rsatilgan va muhr bilan tasdiqlangan rasmiy ma’lumotnoma (ko‘chirma) oling.",
+        "Xabarnomaning asl qog‘oz nusxasini saqlab qo‘ying hamda undagi barcha rekvizitlarni (F.I.Sh.: ERGASHEV NAVRUZ KULMURATOVICH, manzil: SHOXJAXON MFY, JAMSHID SHOSHIY 2PR., 3-13, MFO: 00425, reyestr: 42500238310904/589/91) shaxsiy hujjatlaringiz bilan solishtiring.",
+        "Ushbu tahlil yuridik maslahat emas; jiddiy nizo yoki shubhali tafovut aniqlansa, bankning mas’ul xodimi yoki mustaqil yurist bilan bog‘laning."
+      ],
+      "glossary": [
+        {
+          "term": "ХАБАРНОМА",
+          "meaning": "To‘lov amalga oshirilganini va pul bank tomonidan qabul qilinganini tasdiqlovchi rasmiy bildirishnoma (kvitansiya qismi)."
+        },
+        {
+          "term": "АТИБ",
+          "meaning": "Aksiyadorlik tijorat ipoteka banki — bankning tashkiliy-huquqiy shakli."
+        },
+        {
+          "term": "МФО",
+          "meaning": "Moliya-bank operatsiyalari kodi; bank yoki uning muayyan filialini aniqlovchi 5 xonali raqam (bu yerda 00425)."
+        },
+        {
+          "term": "ҳ/р",
+          "meaning": "Hisobvaraq — pul mablag‘lari yuritiladigan yoki to‘lov yo‘naltiriladigan 20 xonali bank raqami."
+        },
+        {
+          "term": "ИНН",
+          "meaning": "Soliq to‘lovchining identifikatsiya raqami (o‘zbek tilida STIR)."
+        },
+        {
+          "term": "РЕЕСТР",
+          "meaning": "Bank tizimida amalga oshirilgan kassa amaliyotini ro‘yxatga oluvchi va keyinchalik izlash imkonini beruvchi tartib/qayd raqami."
+        },
+        {
+          "term": "НАҚД ПУЛДА",
+          "meaning": "To‘lov bank karta yoki pul o‘tkazmasi orqali emas, balki bevosita naqd pul ko‘rinishida kassa orqali amalga oshirilganini bildiradi."
+        }
+      ],
+      "sourceTextExcerpt": "ХАБАРНОМА | “ИПОТЕКА-БАНК” АТИБ | Тўлов тури: НАҚД ПУЛДА | 00425/03-Universal kas (Bank) | сана: 18.12.2026 вақти: 11:52:31 | 60,650,000.00 сўм | 42500238310904/589/91 РЕЕСТР | Кассир: Абдурахмонова Дилдора Абдувалиевна | Кассир имзоси: [imzo mavjud] | ERGASHEV NAVRUZ KULMURATOVICH | ТОШКЕНТ Ш., ИПОТЕКА-БАНК АТИБ ШАЙХОНТОХУР ФИЛИАЛИ | ҳ/р: 23230000962621196100 МФО: 00425 ИНН: [bo‘sh] | 23230000962621196100 | Тўловчи ФИШ: ERGASHEV NAVRUZ KULMURATOVICH | Мижоз манзили: SHOXJAXON MFY, JAMSHID SHOSHIY 2PR., 3-13 | Сана: 18.12.2026 й. | Суммаси: 60,650,000.00 | Тўлов мақсади: банк хизмат хаки КРЕДИТ ТЎЛОВИ 00425 Оплата услуг | Мижоз имзоси: [bo‘sh] | Жами сумма: 60,650,000.00",
+      "isSaved": false,
+      "chatMessages": [],
+      "modelUsed": "gemini-helium",
+      "createdAt": "2026-12-23T04:14:42.236Z"
+    },
+    {
+      "id": "doc_70ffbbba3f9b87c5589f",
+      "userId": "usr_b0db73ef10246f40b664",
+      "fileName": "photo_2026-12-18_12-00-27.jpg",
+      "mimeType": "image/jpeg",
+      "fileSizeBytes": 130568,
+      "category": "Bank / Kredit",
+      "title": "ijara hujjati",
+      "summary": "Ushbu hujjat ERGASHEV NAVRUZ KULMURATOVICH tomonidan 18.12.2026 yil soat 11:52:31 da «IPOTEKA-BANK» ATIB Shayxontohur filialining kassasiga naqd pulda 60,650,000.00 so‘m to‘langanligini tasdiqlovchi xabarnoma (kvitansiya)dir. To‘lov maqsadi sifatida «КРЕДИТ ТЎЛОВИ 00425 Оплата услуг» ko‘rsatilgan va hujjat kassir tomonidan imzolangan.",
+      "plainLanguageExplanation": "Bu shartnoma emas, balki bank kassasi orqali katta miqdorda (60 million 650 ming so‘m) naqd pul topshirilganini ko‘rsatuvchi kvitansiya (xabarnoma)dir. Hujjatga ko‘ra, to‘lovchi ham, hisob egasi ham bir shaxs — ERGASHEV NAVRUZ KULMURATOVICH bo‘lib, pul 23230000962621196100 hisobraqamiga kredit to‘lovi sifatida qabul qilingan. Kassir imzosi va reestr raqami (42500238310904/589/91) mavjud, biroq mijoz imzosi qo‘yilmagan, bankning yumaloq muhri ko‘rinmaydi, INN maydoni bo‘sh qoldirilgan va qaysi kredit shartnomasiga to‘lov qilingani aniq yozilmagan. Bu tahlil yuridik maslahat emas, axborot-tahliliy izoh hisoblanadi.",
+      "riskLevel": "medium",
+      "riskReason": "To‘lov summasi yirik (60,650,000.00 so‘m) bo‘lishiga qaramay, xabarnomada kredit shartnomasi raqami ko‘rsatilmagan, mijoz imzosi qo‘yilmagan, INN maydoni bo‘sh, bank muhri yo‘q va to‘lov maqsadida «Оплата услуг» yozuvi ham mavjud. Bu kelajakda to‘lovni tasdiqlash yoki uning aynan qaysi kreditga tushganini isbotlashda noaniqlik keltirib chiqarishi mumkin.",
+      "riskyClauses": [
+        {
+          "title": "Kredit shartnomasi raqami yo‘qligi va ikki xil ifoda",
+          "severity": "medium",
+          "pageRef": "1-sahifa, «Тўлов мақсади» bo‘limi",
+          "quote": "КРЕДИТ ТЎЛОВИ 00425 Оплата услуг",
+          "explanation": "To‘lov maqsadida qaysi kredit shartnomasi, sanasi yoki ID raqami bo‘yicha to‘lov qilinayotgani yozilmagan. Shuningdek, «КРЕДИТ ТЎЛОВИ» bilan birga «Оплата услуг» (xizmatlar uchun to‘lov) degan umumiy ifoda ham turibdi.",
+          "suggestion": "Bankning mobil ilovasi yoki filialidan ushbu 60,650,000.00 so‘m aynan kerakli kredit shartnomasi qarzini yopishga (asosiy qarz yoki foizga) yo‘naltirilganini yozma ravishda yoki rasmiy ko‘chirma (vipiska) bilan tasdiqlatib oling."
+        },
+        {
+          "title": "Mijoz imzosi qo‘yilmagan",
+          "severity": "medium",
+          "pageRef": "1-sahifa, pastki o‘ng qism («Мижоз имзоси»)",
+          "quote": "Мижоз имзоси: [bo‘sh]",
+          "explanation": "Hujjatda kassir imzosi bor, ammo mijoz (to‘lovchi) imzosi uchun ajratilgan joy bo‘sh qolgan.",
+          "suggestion": "Kvitansiyaning asl nusxasini va bankdagi ikkinchi nusxasini tekshirib, zarurat bo‘lsa, mijoz imzosi bilan rasmiylashtirilganligiga ishonch hosil qiling."
+        },
+        {
+          "title": "Bankning yumaloq muhri ko‘rinmaydi",
+          "severity": "medium",
+          "pageRef": "1-sahifa, umumiy ko‘rinish",
+          "quote": "Кассир имзоси: [imzo bor, muhr yo‘q]",
+          "explanation": "Kvitansiyada faqat bosma «ipotekabank otp group» logotipi va kassirning qo‘lda qo‘yilgan imzosi bor, lekin bank kassasining dumaloq muhri (pechat) bosilmagan. Zamonaviy universal kassalarda elektron reestr raqami asosiy tasdiq bo‘lishi mumkin, ammo yirik naqd pul to‘lovi bo‘yicha nizo chiqqanda qo‘shimcha tasdiq muhim.",
+          "suggestion": "To‘lovning haqiqiyligini mustahkamlash uchun bank filialidan muhrlangan to‘lov tasdig‘i yoki hisobraqamdan ko‘chirma olib saqlab qo‘ying."
+        },
+        {
+          "title": "Bank xizmat haqi va INN ko‘rsatilmagan",
+          "severity": "low",
+          "pageRef": "1-sahifa, «ИНН» va «Банк хизмат ҳақи» qatorlari",
+          "quote": "х/р: 23230000962621196100 МФО: 00425 ИНН: [bo‘sh]; Банк хизмат ҳақи [summa ko‘rsatilmagan]",
+          "explanation": "To‘lovchi/qabul qiluvchining INN (STIR) raqami kiritilmagan va «Банк хизмат ҳақи» qatorida alohida komissiya summasi (0 so‘m yoki boshqa miqdor) ko‘rsatilmagan.",
+          "suggestion": "To‘langan 60,650,000.00 so‘mdan qo‘shimcha bank komissiyasi ushlab qolinmaganini va to‘liq summa kredit hisobiga o‘tganini tekshiring."
+        }
+      ],
+      "obligations": [
+        {
+          "party": "To‘lovchi (ERGASHEV NAVRUZ KULMURATOVICH)",
+          "obligation": "Kassaga naqd pulda 60,650,000.00 so‘m topshirganligi qayd etilgan; kvitansiya asl nusxasini saqlashi va mablag‘ kreditga to‘g‘ri tushganini tekshirishi maqsadga muvofiq (hujjatda boshqa majburiyat belgilanmagan).",
+          "deadline": "To‘lov amalga oshirilgan sana: 18.12.2026, soat 11:52:31"
+        },
+        {
+          "party": "«IPOTEKA-BANK» ATIB Shayxontohur filiali (kassir: Abduraxmonova Dildora Abduvaliyevna)",
+          "obligation": "60,650,000.00 so‘m naqd pulni qabul qilib, 42500238310904/589/91 raqamli reestr orqali 23230000962621196100 hisobraqamiga kredit to‘lovi sifatida rasmiylashtirganligini tasdiqlaydi.",
+          "deadline": "18.12.2026, soat 11:52:31 (hujjatda boshqa muddat ko‘rsatilmagan)"
+        }
+      ],
+      "financialTerms": [
+        {
+          "label": "To‘lov summasi",
+          "value": "60,650,000.00 сўм",
+          "note": "Jami summa (Жами сумма) qatorida ham aynan 60,650,000.00 ko‘rsatilgan."
+        },
+        {
+          "label": "To‘lov turi",
+          "value": "НАҚД ПУЛДА",
+          "note": "Kassa: 00425/03-Universal kas (Bank)."
+        },
+        {
+          "label": "Bank xizmat haqi",
+          "value": "Ko‘rsatilmagan",
+          "note": "Hujjatda «Банк хизмат ҳақи» yozuvi bor, lekin uning summasi bo‘sh qoldirilgan."
+        },
+        {
+          "label": "Hisobraqam (х/р)",
+          "value": "23230000962621196100",
+          "note": "Hujjatda ushbu 20 xonali raqam ikki marta ketma-ket qayd etilgan."
+        },
+        {
+          "label": "Bank MFO kodi",
+          "value": "00425",
+          "note": "«IPOTEKA-BANK» ATIB Shayxontohur filiali."
+        },
+        {
+          "label": "Reestr raqami",
+          "value": "42500238310904/589/91",
+          "note": "Operatsiya raqami (РЕЕСТР)."
+        }
+      ],
+      "deadlines": [
+        "To‘lov sanasi va vaqti: 18.12.2026, 11:52:31",
+        "Hujjatdagi sana qatori: 18.12.2026 й.",
+        "Hujjatda kelgusi to‘lov muddati yoki kredit grafigi ko‘rsatilmagan."
+      ],
+      "recommendations": [
+        "Ushbu xabarnomaning asl nusxasini va elektron nusxasini (fotosuratini) kredit to‘liq yopilgunga qadar saqlab qo‘ying.",
+        "Bank mobil ilovasi yoki bank filialidan 60,650,000.00 so‘m aynan sizning kredit shartnomangiz hisobiga va to‘liq miqdorda (komissiyasiz) tushganini tekshiring.",
+        "To‘lov maqsadida kredit shartnomasi raqami yozilmagani sababli, bankdan qarz qoldig‘i haqida rasmiy ma’lumotnoma yoki hisobdan ko‘chirma (vipiska) olish tavsiya etiladi.",
+        "Agar ushbu to‘lovni uchinchi shaxs yoki boshqa idoraga isbotlash kerak bo‘lsa, bank filialidan muhrlangan tasdiqlovchi hujjat so‘rang.",
+        "Mijoz imzosi qatori bo‘sh qolganiga e’tibor qarating; bankda qolgan nusxada ham rasmiylashtirish to‘liq bajarilganini aniqlashtiring.",
+        "Shaxsiy ma’lumotlar (to‘liq ism-sharif, uy manzili va hisobraqam) hujjatda ochiq ko‘rsatilgani sababli, kvitansiya rasmini begona shaxslarga tarqatmang."
+      ],
+      "glossary": [
+        {
+          "term": "ХАБАРНОМА",
+          "meaning": "Bankka pul to‘langanligini tasdiqlovchi rasmiy bildirishnoma (kvitansiya)."
+        },
+        {
+          "term": "АТИБ",
+          "meaning": "Aksiyadorlik tijorat ipoteka banki."
+        },
+        {
+          "term": "х/р",
+          "meaning": "Hisobraqam — bankdagi pul mablag‘lari hisobi yuritiladigan 20 xonali raqam."
+        },
+        {
+          "term": "МФО",
+          "meaning": "Banklararo filiallararo aylanma kodi — bank filialining 5 xonali identifikatsiya raqami (bu yerda 00425)."
+        },
+        {
+          "term": "ИНН",
+          "meaning": "Soliq to‘lovchining identifikatsiya raqami (STIR)."
+        },
+        {
+          "term": "РЕЕСТР",
+          "meaning": "Bank operatsiyasining tizimda qayd etilgan tartib raqami."
+        },
+        {
+          "term": "ФИШ",
+          "meaning": "Familiya, ism, sharif."
+        },
+        {
+          "term": "MFY",
+          "meaning": "Mahalla fuqarolar yig‘ini."
+        }
+      ],
+      "sourceTextExcerpt": "ХАБАРНОМА «ИПОТЕКА-БАНК» АТИБ Тўлов тури: НАҚД ПУЛДА 00425/03-Universal kas (Bank) сана: 18.12.2026 вақти: 11:52:31 60,650,000.00 сўм 42500238310904/589/91 РЕЕСТР Кассир: Абдурахмонова Дилдора Абдувалиевна | ERGASHEV NAVRUZ KULMURATOVICH | ТОШКЕНТ Ш., ИПОТЕКА-БАНК АТИБ ШАЙХОНТОХУР ФИЛИАЛИ | х/р: 23230000962621196100 МФО: 00425 ИНН: | 23230000962621196100 | Тўловчи ФИШ: ERGASHEV NAVRUZ KULMURATOVICH | Мижоз манзили: SHOXJAXON MFY, JAMSHID SHOSHIY 2PR., 3-13 | Сана: 18.12.2026 й. | Суммаси: 60,650,000.00 | Банк хизмат ҳақи | Тўлов мақсади: КРЕДИТ ТЎЛОВИ 00425 Оплата услуг | Жами сумма: 60,650,000.00 | Кассир имзоси: [imzo bor] | Мижоз имзоси: [bo‘sh]",
+      "isSaved": false,
+      "chatMessages": [],
+      "modelUsed": "gemini-helium",
+      "createdAt": "2026-12-23T04:11:31.171Z"
+    }
+  ],
+  "payments": [],
+  "auditLogs": [
+    {
+      "id": "log_9e10bedb7b148a806b76",
+      "createdAt": "2026-12-23T15:01:38.535Z",
+      "actorId": null,
+      "actorEmail": "admin123",
+      "action": "ADMIN_LOGIN",
+      "targetType": "admin",
+      "targetId": "admin123",
+      "details": "Admin panelga kirdi"
+    },
+    {
+      "id": "log_7308e37f42953cbc8872",
+      "createdAt": "2026-12-23T15:01:38.475Z",
+      "actorId": "user_demo_hujjat",
+      "actorEmail": "demo@hujjat-ai.uz",
+      "action": "USER_LOGIN",
+      "targetType": "user",
+      "targetId": "user_demo_hujjat",
+      "details": "Tizimga kirdi"
+    },
+    {
+      "id": "log_1fbe980633f1e35ec300",
+      "createdAt": "2026-12-23T04:50:25.001Z",
+      "actorId": null,
+      "actorEmail": "admin123",
+      "action": "MARKET_CONFIG_UPDATED",
+      "targetType": "settings",
+      "targetId": "market",
+      "details": "TAM $120M · SAM $38M · SOM $3.2M"
+    },
+    {
+      "id": "log_a2de14320d8cd064e469",
+      "createdAt": "2026-12-23T04:50:24.996Z",
+      "actorId": null,
+      "actorEmail": "admin123",
+      "action": "AI_CONFIG_UPDATED",
+      "targetType": "settings",
+      "targetId": "ai",
+      "details": "Google Gemini · gemini-helium (minimal)"
+    },
+    {
+      "id": "log_6a6a82c071b4dc250596",
+      "createdAt": "2026-12-23T04:50:24.992Z",
+      "actorId": null,
+      "actorEmail": "admin123",
+      "action": "AI_CONFIG_UPDATED",
+      "targetType": "settings",
+      "targetId": "ai",
+      "details": "Google Gemini · gemini-3.5-flash-lite (minimal)"
+    },
+    {
+      "id": "log_e3a17e85e149e8c94fa1",
+      "createdAt": "2026-12-23T04:50:24.985Z",
+      "actorId": null,
+      "actorEmail": "admin123",
+      "action": "SETTINGS_UPDATED",
+      "targetType": "settings",
+      "targetId": "global",
+      "details": "Platforma sozlamalari yangilandi"
+    },
+    {
+      "id": "log_a21bf1c502b429093802",
+      "createdAt": "2026-12-23T04:50:24.979Z",
+      "actorId": null,
+      "actorEmail": "admin123",
+      "action": "SETTINGS_UPDATED",
+      "targetType": "settings",
+      "targetId": "global",
+      "details": "Platforma sozlamalari yangilandi"
+    },
+    {
+      "id": "log_904b898ddfba88fc387f",
+      "createdAt": "2026-12-23T04:50:24.963Z",
+      "actorId": null,
+      "actorEmail": "admin123",
+      "action": "ADMIN_LOGIN",
+      "targetType": "admin",
+      "targetId": "admin123",
+      "details": "Admin panelga kirdi"
+    },
+    {
+      "id": "log_1593ff10b1aae527a58b",
+      "createdAt": "2026-12-23T04:41:05.504Z",
+      "actorId": null,
+      "actorEmail": "open-admin",
+      "action": "ADMIN_PASSWORD_SET",
+      "targetType": "settings",
+      "targetId": "global",
+      "details": "Admin panel paroli o‘rnatildi / yangilandi"
+    },
+    {
+      "id": "log_b51c042ed4875c69d868",
+      "createdAt": "2026-12-23T04:14:42.236Z",
+      "actorId": "usr_b0db73ef10246f40b664",
+      "actorEmail": "sarvaroken88@gmail.com",
+      "action": "DOCUMENT_ANALYZED",
+      "targetType": "document",
+      "targetId": "doc_ecd665e18263d5d92b38",
+      "details": "photo_2026-12-18_12-00-27.jpg (medium)"
+    },
+    {
+      "id": "log_d4047b4663e2c15e0c37",
+      "createdAt": "2026-12-23T04:11:31.171Z",
+      "actorId": "usr_b0db73ef10246f40b664",
+      "actorEmail": "sarvaroken88@gmail.com",
+      "action": "DOCUMENT_ANALYZED",
+      "targetType": "document",
+      "targetId": "doc_70ffbbba3f9b87c5589f",
+      "details": "photo_2026-12-18_12-00-27.jpg (medium)"
+    },
+    {
+      "id": "log_90013e0d55300aceb1b9",
+      "createdAt": "2026-12-23T04:09:06.150Z",
+      "actorId": "usr_b0db73ef10246f40b664",
+      "actorEmail": "sarvaroken88@gmail.com",
+      "action": "EMAIL_VERIFIED",
+      "targetType": "user",
+      "targetId": "usr_b0db73ef10246f40b664",
+      "details": "Email tasdiqlandi"
+    },
+    {
+      "id": "log_1aeb6bfacf19da53ed07",
+      "createdAt": "2026-12-23T04:08:58.518Z",
+      "actorId": "usr_b0db73ef10246f40b664",
+      "actorEmail": "sarvaroken88@gmail.com",
+      "action": "USER_REGISTERED",
+      "targetType": "user",
+      "targetId": "usr_b0db73ef10246f40b664",
+      "details": "sarvar ro‘yxatdan o‘tdi"
+    }
+  ],
+  "settings": {
+    "platformName": "Hujjat AI",
+    "supportEmail": "support@hujjat-ai.uz",
+    "supportPhone": "+998 94 959 79 71",
+    "cardNumber": "5614 6835 8136 8842",
+    "cardHolder": "HUJJAT AI MCHJ",
+    "bankDetails": "Click / Payme / Uzcard / Humo orqali to‘lov qabul qilinadi",
+    "maintenanceMode": false,
+    "allowRegistrations": true,
+    "zeroRetentionNotice": "Yuklangan asl fayllar tahlil tugashi bilan operativ xotiradan darhol o‘chiriladi.",
+    "adminUsername": "admin123",
+    "adminPasswordHash": "scrypt:2378cfc0aa87e6e513a9cc5457c87a4e:ca87b15d6652f91102d94f4610769d5a0c521d8d56dc7d28663a26c7a5dd96913e93d4eb63c2810fc62f8d2949e4d3691cb2fde85a0c5b5bcfec8a0dd027075c",
+    "snowEnabled": true,
+    "aiConfig": {
+      "provider": "gemini",
+      "providerLabel": "Google Gemini",
+      "model": "gemini-3.5-flash-lite",
+      "baseUrl": "",
+      "apiKeyEnvVar": "GEMINI_API_KEY",
+      "thinkingLevel": "minimal"
+    },
+    "marketConfig": {
+      "tamUsdMillions": 120,
+      "samUsdMillions": 38,
+      "somUsdMillions": 3.2,
+      "targetUsersCount": 250000,
+      "avgArpuUzs": 99000,
+      "annualGrowthPct": 34,
+      "note": "O‘zbekiston bo‘yicha kichik biznes, yuridik xizmatlar va kredit/ijara hujjat aylanmasi asosida baholangan."
+    }
+  }
+}

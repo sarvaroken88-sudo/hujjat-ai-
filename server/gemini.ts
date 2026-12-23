@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import mammoth from 'mammoth';
+import { getDb } from './db.ts';
 import type {
   DocumentAnalysisRecord,
   DocumentCategory,
@@ -10,7 +11,77 @@ import type {
   RiskLevel,
 } from './types.ts';
 
-const GEMINI_MODEL = 'gemini-helium';
+const ALLOWED_GEMINI_MODELS = [
+  'gemini-helium',
+  'gemini-3.5-flash-lite',
+  'gemini-4-neon',
+  'gemini-4-carbon',
+] as const;
+
+function resolveActiveAi() {
+  const cfg = getDb().settings.aiConfig;
+  const geminiModel = ALLOWED_GEMINI_MODELS.includes(
+    cfg.model as (typeof ALLOWED_GEMINI_MODELS)[number]
+  )
+    ? cfg.model
+    : 'gemini-helium';
+  const thinkingLevel =
+    cfg.thinkingLevel === 'low' || cfg.thinkingLevel === 'medium'
+      ? cfg.thinkingLevel
+      : 'minimal';
+  return {
+    provider: cfg.provider,
+    providerLabel: cfg.providerLabel || 'Google Gemini',
+    model: cfg.provider === 'gemini' ? geminiModel : cfg.model || 'gpt-4o-mini',
+    baseUrl: (cfg.baseUrl || '').replace(/\/+$/, ''),
+    apiKeyEnvVar: (cfg.apiKeyEnvVar || 'CUSTOM_AI_API_KEY').trim(),
+    thinkingLevel,
+  };
+}
+
+async function callOpenAiCompatible(params: {
+  baseUrl: string;
+  apiKeyEnvVar: string;
+  model: string;
+  systemInstruction: string;
+  userPrompt: string;
+  jsonMode?: boolean;
+}): Promise<string> {
+  const apiKey = process.env[params.apiKeyEnvVar];
+  if (!apiKey || !apiKey.trim()) {
+    throw new Error(
+      `Serverda "${params.apiKeyEnvVar}" muhit o‘zgaruvchisi topilmadi. Settings > Secrets bo‘limiga qo‘shing yoki Google Gemini’ga qayting.`
+    );
+  }
+  if (!params.baseUrl || !/^https?:\/\//i.test(params.baseUrl)) {
+    throw new Error('Boshqa AI uchun to‘g‘ri Base URL kiriting (masalan: https://api.openai.com/v1).');
+  }
+  const res = await fetch(`${params.baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey.trim()}`,
+    },
+    body: JSON.stringify({
+      model: params.model,
+      messages: [
+        { role: 'system', content: params.systemInstruction },
+        { role: 'user', content: params.userPrompt },
+      ],
+      ...(params.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+    }),
+  });
+  if (!res.ok) {
+    const bodyText = await res.text().catch(() => '');
+    throw new Error(`Tashqi AI xatolik qaytardi (HTTP ${res.status}): ${bodyText.slice(0, 200)}`);
+  }
+  const data = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const text = data.choices?.[0]?.message?.content?.trim();
+  if (!text) throw new Error('Tashqi AI bo‘sh javob qaytardi.');
+  return text;
+}
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -179,12 +250,10 @@ export async function analyzeDocumentWithGemini(params: {
   rawText?: string;
   depth?: 'standard' | 'detailed';
 }): Promise<AnalysisOutput> {
-  const ai = getGeminiClient();
-
   const depthHint =
     params.depth === 'detailed'
       ? 'Har bir xavfli band, moliyaviy shart va majburiyatni batafsil tahlil qil (eng muhim 10 tagacha band).'
-      : 'Tez, lo‘nda va amaliy tarzda eng muhim bandlarni ajrat (maksimal 6 ta xavfli band, har biri 1–2 jumla).';
+      : 'Juda tez va lo‘nda javob ber: maksimal 5 ta xavfli band, 4 ta majburiyat, 4 ta moliyaviy shart, 4 ta tavsiya va 4 ta atama. Har biri 1 qisqa jumla bo‘lsin.';
 
   const systemInstruction = `Sen Hujjat AI platformasining hujjat tahlilchisi (O‘zbekiston konteksti) ekansan.
 Vazifang: hujjatni o‘qib, ODDIY O‘ZBEK TILIDA (lotin alifbosida) tushuntirish.
@@ -193,6 +262,8 @@ Qoidalar:
 - Aniq raqam, foiz, penya va muddatlarni aynan yoz.
 - Iqtibos qisqa bo‘lsin (1 jumla) va sahifa/band raqamini ko‘rsat.
 - ${depthHint}`;
+
+  const textCharLimit = params.depth === 'detailed' ? 70000 : 35000;
 
   type ContentBlock =
     | { type: 'text'; text: string }
@@ -203,7 +274,7 @@ Qoidalar:
   let extractedExcerpt = '';
 
   if (params.rawText && params.rawText.trim().length > 0) {
-    const cleanText = params.rawText.trim().slice(0, 80000);
+    const cleanText = params.rawText.trim().slice(0, textCharLimit);
     extractedExcerpt = cleanText.slice(0, 1200);
     inputBlocks.push({
       type: 'text',
@@ -218,7 +289,7 @@ Qoidalar:
       lowerName.endsWith('.docx')
     ) {
       const result = await mammoth.extractRawText({ buffer: params.fileBuffer });
-      const text = result.value.trim().slice(0, 80000);
+      const text = result.value.trim().slice(0, textCharLimit);
       if (!text) {
         throw new Error('DOCX fayldan matn ajratib bo‘lmadi. Fayl bo‘sh yoki faqat rasm bo‘lishi mumkin.');
       }
@@ -228,7 +299,7 @@ Qoidalar:
         text: `Fayl nomi: ${params.fileName}\n\nHujjat matni:\n${text}`,
       });
     } else if (mime.startsWith('text/') || lowerName.endsWith('.txt')) {
-      const text = params.fileBuffer.toString('utf8').trim().slice(0, 80000);
+      const text = params.fileBuffer.toString('utf8').trim().slice(0, textCharLimit);
       if (!text) {
         throw new Error('Matn fayli bo‘sh.');
       }
@@ -271,22 +342,53 @@ Qoidalar:
     throw new Error('Tahlil qilish uchun fayl yoki matn yuboring.');
   }
 
-  const interaction = await ai.interactions.create({
-    model: GEMINI_MODEL,
-    system_instruction: systemInstruction,
-    input: inputBlocks,
-    generation_config: {
-      thinking_level: params.depth === 'detailed' ? 'low' : 'minimal',
-    },
-    store: false,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: ANALYSIS_RESPONSE_SCHEMA,
-    },
-  });
+  const activeAi = resolveActiveAi();
+  let rawJson: string | undefined;
 
-  const rawJson = interaction.output_text?.trim();
+  if (activeAi.provider === 'openai_compatible') {
+    const textOnly = inputBlocks
+      .filter((b): b is { type: 'text'; text: string } => b.type === 'text')
+      .map((b) => b.text)
+      .join('\n\n');
+    const hasBinary = inputBlocks.some((b) => b.type !== 'text');
+    if (hasBinary) {
+      throw new Error(
+        `Tanlangan tashqi AI (${activeAi.providerLabel}) hozircha faqat matn / DOCX / TXT bilan ishlaydi. PDF va rasm uchun Google Gemini’ni tanlang.`
+      );
+    }
+    rawJson = await callOpenAiCompatible({
+      baseUrl: activeAi.baseUrl,
+      apiKeyEnvVar: activeAi.apiKeyEnvVar,
+      model: activeAi.model,
+      systemInstruction: `${systemInstruction}\nFaqat valid JSON obyekt qaytar (kalitlar: title, category, summary, plainLanguageExplanation, riskLevel, riskReason, riskyClauses, obligations, financialTerms, deadlines, recommendations, glossary, sourceTextExcerpt).`,
+      userPrompt: textOnly,
+      jsonMode: true,
+    });
+  } else {
+    const ai = getGeminiClient();
+    const resolvedThinking =
+      params.depth === 'detailed'
+        ? activeAi.thinkingLevel === 'medium'
+          ? 'medium'
+          : 'low'
+        : activeAi.thinkingLevel;
+    const interaction = await ai.interactions.create({
+      model: activeAi.model,
+      system_instruction: systemInstruction,
+      input: inputBlocks,
+      generation_config: {
+        thinking_level: resolvedThinking,
+      },
+      store: false,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: ANALYSIS_RESPONSE_SCHEMA,
+      },
+    });
+    rawJson = interaction.output_text?.trim();
+  }
+
   if (!rawJson) {
     throw new Error('AI tahlil javobi bo‘sh qaytdi. Iltimos, qayta urinib ko‘ring.');
   }
@@ -361,7 +463,7 @@ Qoidalar:
       : [],
     glossary,
     sourceTextExcerpt: extractedExcerpt || String(parsed.sourceTextExcerpt || '').slice(0, 1200),
-    modelUsed: GEMINI_MODEL,
+    modelUsed: `${activeAi.providerLabel} · ${activeAi.model}`,
   };
 }
 
@@ -369,8 +471,6 @@ export async function chatWithDocumentGemini(
   doc: DocumentAnalysisRecord,
   question: string
 ): Promise<string> {
-  const ai = getGeminiClient();
-
   const contextBlock = [
     `Hujjat nomi: ${doc.title} (${doc.fileName})`,
     `Turi: ${doc.category}`,
@@ -392,11 +492,26 @@ export async function chatWithDocumentGemini(
     .map((m) => `${m.role === 'user' ? 'Foydalanuvchi' : 'Hujjat AI'}: ${m.content}`)
     .join('\n');
 
+  const activeAi = resolveActiveAi();
+  const sysPrompt = `Sen Hujjat AI yordamchisisan. Faqat berilgan hujjat tahlili ma’lumotlariga tayanib, foydalanuvchi savoliga oddiy, aniq o‘zbek tilida javob ber. Agar hujjatda so‘ralgan ma’lumot ko‘rsatilmagan bo‘lsa, ochiqcha "Bu ma’lumot taqdim etilgan hujjatda ko‘rsatilmagan" deb ayt. Yuridik maslahat emasligini kerak bo‘lsa qisqa eslat.`;
+  const userInput = `${contextBlock}${recentHistory ? `\n\nOldingi suhbat:\n${recentHistory}` : ''}\n\nYangi savol: ${question}`;
+
+  if (activeAi.provider === 'openai_compatible') {
+    return callOpenAiCompatible({
+      baseUrl: activeAi.baseUrl,
+      apiKeyEnvVar: activeAi.apiKeyEnvVar,
+      model: activeAi.model,
+      systemInstruction: sysPrompt,
+      userPrompt: userInput,
+    });
+  }
+
+  const ai = getGeminiClient();
   const interaction = await ai.interactions.create({
-    model: GEMINI_MODEL,
-    system_instruction: `Sen Hujjat AI yordamchisisan. Faqat berilgan hujjat tahlili ma’lumotlariga tayanib, foydalanuvchi savoliga oddiy, aniq o‘zbek tilida javob ber. Agar hujjatda so‘ralgan ma’lumot ko‘rsatilmagan bo‘lsa, ochiqcha "Bu ma’lumot taqdim etilgan hujjatda ko‘rsatilmagan" deb ayt. Yuridik maslahat emasligini kerak bo‘lsa qisqa eslat.`,
-    input: `${contextBlock}${recentHistory ? `\n\nOldingi suhbat:\n${recentHistory}` : ''}\n\nYangi savol: ${question}`,
-    generation_config: { thinking_level: 'minimal' },
+    model: activeAi.model,
+    system_instruction: sysPrompt,
+    input: userInput,
+    generation_config: { thinking_level: activeAi.thinkingLevel },
     store: false,
   });
 

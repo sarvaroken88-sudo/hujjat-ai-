@@ -154,6 +154,27 @@ export interface AuditLogRecord {
   createdAt: string;
 }
 
+export type AiProviderType = 'gemini' | 'openai_compatible';
+
+export interface AiProviderConfig {
+  provider: AiProviderType;
+  providerLabel: string;
+  model: string;
+  baseUrl: string;
+  apiKeyEnvVar: string;
+  thinkingLevel: 'minimal' | 'low' | 'medium';
+}
+
+export interface MarketSizeConfig {
+  tamUsdMillions: number;
+  samUsdMillions: number;
+  somUsdMillions: number;
+  targetUsersCount: number;
+  avgArpuUzs: number;
+  annualGrowthPct: number;
+  note: string;
+}
+
 export interface PlatformSettings {
   platformName: string;
   supportEmail: string;
@@ -164,7 +185,11 @@ export interface PlatformSettings {
   maintenanceMode: boolean;
   allowRegistrations: boolean;
   zeroRetentionNotice: string;
+  adminUsername: string;
   adminPasswordHash: string | null;
+  snowEnabled: boolean;
+  aiConfig: AiProviderConfig;
+  marketConfig: MarketSizeConfig;
 }
 
 export interface DbSchema {

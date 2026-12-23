@@ -10,7 +10,12 @@ import type {
   UserRecord,
 } from './types.ts';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY
+);
+const DATA_DIR = IS_SERVERLESS
+  ? path.join('/tmp', 'hujjat-data')
+  : path.resolve(process.cwd(), 'data');
 const DB_PATH = path.join(DATA_DIR, 'hujjat-db.json');
 
 export function createId(prefix: string): string {
@@ -74,9 +79,56 @@ export const DEFAULT_PLANS: PlanRecord[] = [
   },
 ];
 
+function hashDefaultPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `scrypt:${salt}:${hash}`;
+}
+
+export const DEFAULT_AI_CONFIG = {
+  provider: 'gemini' as const,
+  providerLabel: 'Google Gemini',
+  model: 'gemini-3.5-flash-lite',
+  baseUrl: '',
+  apiKeyEnvVar: 'GEMINI_API_KEY',
+  thinkingLevel: 'minimal' as const,
+};
+
+function createDemoUser(): UserRecord {
+  const now = new Date().toISOString();
+  return {
+    id: 'user_demo_hujjat',
+    fullName: 'Demo Foydalanuvchi',
+    email: 'demo@hujjat-ai.uz',
+    companyName: 'Hujjat AI Demo',
+    passwordHash: hashDefaultPassword('demo12345'),
+    role: 'user',
+    planCode: 'pro',
+    emailVerified: true,
+    emailVerifyTokenHash: null,
+    passwordResetTokenHash: null,
+    passwordResetExpiresAt: null,
+    isBlocked: false,
+    preferredDepth: 'standard',
+    createdAt: now,
+    updatedAt: now,
+    lastLoginAt: null,
+  };
+}
+
+export const DEFAULT_MARKET_CONFIG = {
+  tamUsdMillions: 120,
+  samUsdMillions: 38,
+  somUsdMillions: 3.2,
+  targetUsersCount: 250000,
+  avgArpuUzs: 99000,
+  annualGrowthPct: 34,
+  note: 'O‘zbekiston bo‘yicha kichik biznes, yuridik xizmatlar va kredit/ijara hujjat aylanmasi asosida baholangan.',
+};
+
 function createDefaultDb(): DbSchema {
   return {
-    users: [],
+    users: [createDemoUser()],
     sessions: [],
     plans: DEFAULT_PLANS,
     documents: [],
@@ -85,15 +137,19 @@ function createDefaultDb(): DbSchema {
     settings: {
       platformName: 'Hujjat AI',
       supportEmail: 'support@hujjat-ai.uz',
-      supportPhone: '+998 90 123 45 67',
-      cardNumber: '8600 0000 0000 0000',
+      supportPhone: '+998 94 959 79 71',
+      cardNumber: '5614 6835 8136 8842',
       cardHolder: 'HUJJAT AI MCHJ',
       bankDetails: 'Click / Payme / Uzcard / Humo orqali to‘lov qabul qilinadi',
       maintenanceMode: false,
       allowRegistrations: true,
       zeroRetentionNotice:
         'Yuklangan asl fayllar tahlil tugashi bilan operativ xotiradan darhol o‘chiriladi.',
-      adminPasswordHash: null,
+      adminUsername: process.env.ADMIN_USERNAME?.trim() || 'admin123',
+      adminPasswordHash: hashDefaultPassword(process.env.ADMIN_PASSWORD || '123admin'),
+      snowEnabled: true,
+      aiConfig: { ...DEFAULT_AI_CONFIG },
+      marketConfig: { ...DEFAULT_MARKET_CONFIG },
     },
   };
 }
@@ -120,18 +176,42 @@ export function getDb(): DbSchema {
     const raw = fs.readFileSync(DB_PATH, 'utf8');
     const parsed = JSON.parse(raw) as Partial<DbSchema>;
     const defaults = createDefaultDb();
+    const mergedSettings = {
+      ...defaults.settings,
+      ...(parsed.settings ?? {}),
+      aiConfig: {
+        ...defaults.settings.aiConfig,
+        ...(parsed.settings?.aiConfig ?? {}),
+      },
+      marketConfig: {
+        ...defaults.settings.marketConfig,
+        ...(parsed.settings?.marketConfig ?? {}),
+      },
+    };
+    let migrated = false;
+    if (!parsed.settings?.adminUsername) {
+      mergedSettings.adminUsername = defaults.settings.adminUsername;
+      mergedSettings.adminPasswordHash = defaults.settings.adminPasswordHash;
+      migrated = true;
+    } else if (!parsed.settings?.adminPasswordHash) {
+      mergedSettings.adminPasswordHash = defaults.settings.adminPasswordHash;
+      migrated = true;
+    }
+    const usersList = Array.isArray(parsed.users) ? [...parsed.users] : [];
+    if (!usersList.some((u) => u.email?.toLowerCase() === 'demo@hujjat-ai.uz')) {
+      usersList.push(createDemoUser());
+      migrated = true;
+    }
     cachedDb = {
-      users: Array.isArray(parsed.users) ? parsed.users : [],
+      users: usersList,
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
       plans: Array.isArray(parsed.plans) && parsed.plans.length > 0 ? parsed.plans : defaults.plans,
       documents: Array.isArray(parsed.documents) ? parsed.documents : [],
       payments: Array.isArray(parsed.payments) ? parsed.payments : [],
       auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
-      settings: {
-        ...defaults.settings,
-        ...(parsed.settings ?? {}),
-      },
+      settings: mergedSettings,
     };
+    if (migrated) saveDb(cachedDb);
     return cachedDb;
   } catch {
     cachedDb = createDefaultDb();

@@ -5,7 +5,12 @@ import type { NextFunction, Request, Response } from 'express';
 import { createId, getDb, saveDb } from './db.ts';
 import type { UserRecord } from './types.ts';
 
-const SECRET_FILE = path.resolve(process.cwd(), 'data', '.auth-secret');
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY
+);
+const SECRET_FILE = IS_SERVERLESS
+  ? path.join('/tmp', 'hujjat-data', '.auth-secret')
+  : path.resolve(process.cwd(), 'data', '.auth-secret');
 export const REFRESH_COOKIE_NAME = 'hujjat_refresh';
 const ACCESS_TTL_SECONDS = 60 * 60 * 24; // 24 hours
 const REFRESH_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
@@ -18,19 +23,25 @@ function getAuthSecret(): string {
   }
   if (cachedSecret) return cachedSecret;
 
-  const dir = path.dirname(SECRET_FILE);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  if (fs.existsSync(SECRET_FILE)) {
-    const existing = fs.readFileSync(SECRET_FILE, 'utf8').trim();
-    if (existing.length >= 32) {
-      cachedSecret = existing;
-      return existing;
+  try {
+    const dir = path.dirname(SECRET_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (fs.existsSync(SECRET_FILE)) {
+      const existing = fs.readFileSync(SECRET_FILE, 'utf8').trim();
+      if (existing.length >= 32) {
+        cachedSecret = existing;
+        return existing;
+      }
     }
+    const generated = crypto.randomBytes(48).toString('hex');
+    fs.writeFileSync(SECRET_FILE, generated, { encoding: 'utf8', mode: 0o600 });
+    cachedSecret = generated;
+    return generated;
+  } catch {
+    const fallback = crypto.randomBytes(48).toString('hex');
+    cachedSecret = fallback;
+    return fallback;
   }
-  const generated = crypto.randomBytes(48).toString('hex');
-  fs.writeFileSync(SECRET_FILE, generated, { encoding: 'utf8', mode: 0o600 });
-  cachedSecret = generated;
-  return generated;
 }
 
 export function normalizeEmail(email: string): string {
@@ -295,15 +306,7 @@ export function requireAdmin(
   res: Response,
   next: NextFunction
 ): void {
-  const db = getDb();
-
-  // Open Admin mode: when no admin password is set yet, allow direct access.
-  if (!db.settings.adminPasswordHash) {
-    next();
-    return;
-  }
-
-  // If user unlocked the panel with their configured admin password.
+  // Primary: admin panel login token issued by /api/admin/unlock.
   const adminTokenHeader = req.headers['x-admin-token'];
   const adminToken = typeof adminTokenHeader === 'string' ? adminTokenHeader.trim() : undefined;
   if (verifyAdminPanelToken(adminToken)) {
@@ -312,17 +315,25 @@ export function requireAdmin(
   }
 
   // Fallback: authenticated user with admin role.
-  requireAuth(req, res, () => {
-    if (req.user?.role !== 'admin') {
-      res.status(403).json({
-        success: false,
-        error: {
-          code: 'ADMIN_LOCKED',
-          message: 'Admin panel parol bilan himoyalangan. Iltimos, admin parolini kiriting.',
-        },
-      });
-      return;
+  const bearer = extractBearerToken(req);
+  if (bearer) {
+    const payload = verifyAccessToken(bearer);
+    if (payload && payload.role === 'admin') {
+      const db = getDb();
+      const user = db.users.find((u) => u.id === payload.sub && !u.isBlocked && u.role === 'admin');
+      if (user) {
+        req.user = user;
+        next();
+        return;
+      }
     }
-    next();
+  }
+
+  res.status(401).json({
+    success: false,
+    error: {
+      code: 'ADMIN_LOCKED',
+      message: 'Admin panelga kirish uchun login va parolni kiriting.',
+    },
   });
 }

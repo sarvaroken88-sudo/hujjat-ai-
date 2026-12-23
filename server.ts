@@ -3,7 +3,6 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import fs from 'node:fs';
 import path from 'node:path';
 import multer from 'multer';
-import { createServer as createViteServer } from 'vite';
 import {
   clearRefreshCookie,
   generateOpaqueToken,
@@ -813,67 +812,236 @@ app.post('/api/subscriptions/checkout', requireAuth, (req: AuthenticatedRequest,
 app.get('/api/admin/bootstrap-status', (req: Request, res: Response) => {
   const db = getDb();
   const hasAdmin = db.users.some((u) => u.role === 'admin');
-  const passwordProtected = Boolean(db.settings.adminPasswordHash);
   const adminTokenHeader = req.headers['x-admin-token'];
   const adminToken = typeof adminTokenHeader === 'string' ? adminTokenHeader.trim() : undefined;
-  const unlocked = !passwordProtected || verifyAdminPanelToken(adminToken);
-  sendOk(res, { hasAdmin, passwordProtected, unlocked });
+  const unlocked = verifyAdminPanelToken(adminToken);
+  sendOk(res, {
+    hasAdmin,
+    passwordProtected: true,
+    unlocked,
+    snowEnabled: db.settings.snowEnabled,
+  });
 });
 
 app.post('/api/admin/unlock', (req: Request, res: Response) => {
   const db = getDb();
-  if (!db.settings.adminPasswordHash) {
-    sendOk(res, { adminToken: signAdminPanelToken(), passwordProtected: false });
-    return;
-  }
+  const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
-  if (!password || !verifyPassword(password, db.settings.adminPasswordHash)) {
-    sendError(res, 401, 'INVALID_ADMIN_PASSWORD', 'Admin paroli noto‘g‘ri.');
+  const expectedUser = db.settings.adminUsername || 'admin123';
+
+  if (
+    !username ||
+    !password ||
+    username.toLowerCase() !== expectedUser.toLowerCase() ||
+    !db.settings.adminPasswordHash ||
+    !verifyPassword(password, db.settings.adminPasswordHash)
+  ) {
+    sendError(res, 401, 'INVALID_ADMIN_CREDENTIALS', 'Login yoki parol noto‘g‘ri.');
     return;
   }
-  sendOk(res, { adminToken: signAdminPanelToken(), passwordProtected: true });
+  recordAudit(db, {
+    actorId: null,
+    actorEmail: expectedUser,
+    action: 'ADMIN_LOGIN',
+    targetType: 'admin',
+    targetId: expectedUser,
+    details: 'Admin panelga kirdi',
+  });
+  saveDb(db);
+  sendOk(res, {
+    adminToken: signAdminPanelToken(),
+    adminUsername: expectedUser,
+    passwordProtected: true,
+  });
 });
 
 app.post('/api/admin/password', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
   const db = getDb();
+  const newUsername = typeof req.body?.newUsername === 'string' ? req.body.newUsername.trim() : '';
   const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
-  if (newPassword.length === 0) {
-    db.settings.adminPasswordHash = null;
-    recordAudit(db, {
-      actorId: req.user?.id ?? null,
-      actorEmail: req.user?.email ?? 'open-admin',
-      action: 'ADMIN_PASSWORD_REMOVED',
-      targetType: 'settings',
-      targetId: 'global',
-      details: 'Admin panel paroli olib tashlandi',
-    });
-    saveDb(db);
-    sendOk(res, {
-      passwordProtected: false,
-      adminToken: null,
-      message: 'Admin panel paroli olib tashlandi.',
-    });
+
+  if (newUsername && newUsername.length < 3) {
+    sendError(res, 400, 'INVALID_USERNAME', 'Login kamida 3 ta belgidan iborat bo‘lishi kerak.');
     return;
   }
-  if (newPassword.length < 4) {
-    sendError(res, 400, 'WEAK_ADMIN_PASSWORD', 'Parol kamida 4 ta belgidan iborat bo‘lishi kerak.');
+  if (newPassword && newPassword.length < 6) {
+    sendError(res, 400, 'WEAK_ADMIN_PASSWORD', 'Parol kamida 6 ta belgidan iborat bo‘lishi kerak.');
     return;
   }
-  db.settings.adminPasswordHash = hashPassword(newPassword);
+  if (!newUsername && !newPassword) {
+    sendError(res, 400, 'NO_CHANGES', 'Yangi login yoki parolni kiriting.');
+    return;
+  }
+
+  if (newUsername) db.settings.adminUsername = newUsername;
+  if (newPassword) db.settings.adminPasswordHash = hashPassword(newPassword);
+
   recordAudit(db, {
     actorId: req.user?.id ?? null,
-    actorEmail: req.user?.email ?? 'open-admin',
-    action: 'ADMIN_PASSWORD_SET',
+    actorEmail: req.user?.email ?? db.settings.adminUsername,
+    action: 'ADMIN_CREDENTIALS_UPDATED',
     targetType: 'settings',
     targetId: 'global',
-    details: 'Admin panel paroli o‘rnatildi / yangilandi',
+    details: `Admin login/parol yangilandi (${db.settings.adminUsername})`,
   });
   saveDb(db);
   sendOk(res, {
+    adminUsername: db.settings.adminUsername,
     passwordProtected: true,
     adminToken: signAdminPanelToken(),
-    message: 'Admin panel paroli saqlandi.',
+    message: 'Admin login va parol muvaffaqiyatli yangilandi.',
   });
+});
+
+app.get('/api/admin/ai-config', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
+  const db = getDb();
+  const cfg = db.settings.aiConfig;
+  const geminiEnvOk = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim());
+  const customEnvName = (cfg.apiKeyEnvVar || 'CUSTOM_AI_API_KEY').trim();
+  const customEnvOk = Boolean(process.env[customEnvName] && process.env[customEnvName]?.trim());
+
+  sendOk(res, {
+    aiConfig: cfg,
+    status: {
+      geminiConfigured: geminiEnvOk,
+      customEnvConfigured: customEnvOk,
+      activeReady: cfg.provider === 'gemini' ? geminiEnvOk : customEnvOk && Boolean(cfg.baseUrl),
+    },
+    presets: [
+      {
+        id: 'gemini-helium',
+        provider: 'gemini',
+        providerLabel: 'Google Gemini',
+        model: 'gemini-helium',
+        baseUrl: '',
+        apiKeyEnvVar: 'GEMINI_API_KEY',
+        description: 'Tezkor, kundalik hujjat tahlili va o‘zbek tili uchun asosiy model',
+      },
+      {
+        id: 'gemini-3.5-flash-lite',
+        provider: 'gemini',
+        providerLabel: 'Google Gemini',
+        model: 'gemini-3.5-flash-lite',
+        baseUrl: '',
+        apiKeyEnvVar: 'GEMINI_API_KEY',
+        description: 'Eng yengil va eng tezkor rejim',
+      },
+      {
+        id: 'gemini-4-neon',
+        provider: 'gemini',
+        providerLabel: 'Google Gemini',
+        model: 'gemini-4-neon',
+        baseUrl: '',
+        apiKeyEnvVar: 'GEMINI_API_KEY',
+        description: 'Murakkab yuridik va moliyaviy tahlil uchun kuchli model',
+      },
+      {
+        id: 'gemini-4-carbon',
+        provider: 'gemini',
+        providerLabel: 'Google Gemini',
+        model: 'gemini-4-carbon',
+        baseUrl: '',
+        apiKeyEnvVar: 'GEMINI_API_KEY',
+        description: 'Chuqur mantiqiy tekshiruv va keng shartnomalar uchun',
+      },
+      {
+        id: 'openai-gpt4o-mini',
+        provider: 'openai_compatible',
+        providerLabel: 'OpenAI (GPT)',
+        model: 'gpt-4o-mini',
+        baseUrl: 'https://api.openai.com/v1',
+        apiKeyEnvVar: 'OPENAI_API_KEY',
+        description: 'OpenAI API orqali ulash (serverda OPENAI_API_KEY talab etiladi)',
+      },
+      {
+        id: 'openrouter-custom',
+        provider: 'openai_compatible',
+        providerLabel: 'OpenRouter / DeepSeek / Groq',
+        model: 'deepseek/deepseek-chat',
+        baseUrl: 'https://openrouter.ai/api/v1',
+        apiKeyEnvVar: 'OPENROUTER_API_KEY',
+        description: 'Ixtiyoriy OpenAI-mos AI provayder (OPENROUTER_API_KEY)',
+      },
+    ],
+  });
+});
+
+app.patch('/api/admin/ai-config', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  const db = getDb();
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const provider =
+    body.provider === 'openai_compatible' ? 'openai_compatible' : 'gemini';
+  const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim().slice(0, 120) : db.settings.aiConfig.model;
+  const providerLabel =
+    typeof body.providerLabel === 'string' && body.providerLabel.trim()
+      ? body.providerLabel.trim().slice(0, 80)
+      : provider === 'gemini'
+        ? 'Google Gemini'
+        : 'Tashqi AI';
+  const baseUrl =
+    provider === 'gemini'
+      ? ''
+      : typeof body.baseUrl === 'string'
+        ? body.baseUrl.trim().slice(0, 200)
+        : db.settings.aiConfig.baseUrl;
+  const apiKeyEnvVar =
+    provider === 'gemini'
+      ? 'GEMINI_API_KEY'
+      : typeof body.apiKeyEnvVar === 'string' && /^[A-Z0-9_]{3,64}$/.test(body.apiKeyEnvVar.trim())
+        ? body.apiKeyEnvVar.trim()
+        : 'CUSTOM_AI_API_KEY';
+  const thinkingLevel =
+    body.thinkingLevel === 'low' || body.thinkingLevel === 'medium'
+      ? body.thinkingLevel
+      : 'minimal';
+
+  db.settings.aiConfig = {
+    provider,
+    providerLabel,
+    model,
+    baseUrl,
+    apiKeyEnvVar,
+    thinkingLevel,
+  };
+
+  recordAudit(db, {
+    actorId: req.user?.id ?? null,
+    actorEmail: req.user?.email ?? db.settings.adminUsername,
+    action: 'AI_CONFIG_UPDATED',
+    targetType: 'settings',
+    targetId: 'ai',
+    details: `${providerLabel} · ${model} (${thinkingLevel})`,
+  });
+  saveDb(db);
+  sendOk(res, { aiConfig: db.settings.aiConfig });
+});
+
+app.patch('/api/admin/market', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  const db = getDb();
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const num = (val: unknown, fallback: number, min = 0) =>
+    typeof val === 'number' && Number.isFinite(val) && val >= min ? val : fallback;
+
+  db.settings.marketConfig = {
+    tamUsdMillions: num(body.tamUsdMillions, db.settings.marketConfig.tamUsdMillions, 0.1),
+    samUsdMillions: num(body.samUsdMillions, db.settings.marketConfig.samUsdMillions, 0.1),
+    somUsdMillions: num(body.somUsdMillions, db.settings.marketConfig.somUsdMillions, 0.01),
+    targetUsersCount: Math.round(num(body.targetUsersCount, db.settings.marketConfig.targetUsersCount, 1)),
+    avgArpuUzs: Math.round(num(body.avgArpuUzs, db.settings.marketConfig.avgArpuUzs, 0)),
+    annualGrowthPct: num(body.annualGrowthPct, db.settings.marketConfig.annualGrowthPct, 0),
+    note: typeof body.note === 'string' ? body.note.trim().slice(0, 400) : db.settings.marketConfig.note,
+  };
+
+  recordAudit(db, {
+    actorId: req.user?.id ?? null,
+    actorEmail: req.user?.email ?? db.settings.adminUsername,
+    action: 'MARKET_CONFIG_UPDATED',
+    targetType: 'settings',
+    targetId: 'market',
+    details: `TAM $${db.settings.marketConfig.tamUsdMillions}M · SAM $${db.settings.marketConfig.samUsdMillions}M · SOM $${db.settings.marketConfig.somUsdMillions}M`,
+  });
+  saveDb(db);
+  sendOk(res, { marketConfig: db.settings.marketConfig });
 });
 
 app.post('/api/admin/claim', requireAuth, (req: AuthenticatedRequest, res: Response) => {
@@ -926,6 +1094,58 @@ app.get('/api/admin/analytics', requireAdmin, (_req: AuthenticatedRequest, res: 
   for (const d of db.documents) {
     byCategory[d.category] = (byCategory[d.category] ?? 0) + 1;
   }
+
+  // Last 7 days series for dual-curve overview chart
+  const dayNames = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
+  const weeklySeries = [];
+  for (let i = 6; i >= 0; i--) {
+    const day = new Date();
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() - i);
+    const next = new Date(day);
+    next.setDate(day.getDate() + 1);
+    const docsCount = db.documents.filter((d) => {
+      const t = new Date(d.createdAt).getTime();
+      return t >= day.getTime() && t < next.getTime();
+    }).length;
+    const usersCount = db.users.filter((u) => {
+      const t = new Date(u.createdAt).getTime();
+      return t >= day.getTime() && t < next.getTime();
+    }).length;
+    weeklySeries.push({
+      label: dayNames[day.getDay()],
+      analyses: docsCount,
+      users: usersCount,
+    });
+  }
+
+  // Last 6 months series for bar chart
+  const monthNames = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
+  const monthlySeries = [];
+  for (let i = 5; i >= 0; i--) {
+    const mDate = new Date();
+    mDate.setDate(1);
+    mDate.setMonth(mDate.getMonth() - i);
+    const y = mDate.getUTCFullYear();
+    const m = mDate.getUTCMonth();
+    const docsCount = db.documents.filter((d) => {
+      const t = new Date(d.createdAt);
+      return t.getUTCFullYear() === y && t.getUTCMonth() === m;
+    }).length;
+    const revenueUzs = db.payments
+      .filter((p) => {
+        if (p.status !== 'approved') return false;
+        const t = new Date(p.createdAt);
+        return t.getUTCFullYear() === y && t.getUTCMonth() === m;
+      })
+      .reduce((sum, p) => sum + p.amountUzs, 0);
+    monthlySeries.push({
+      label: monthNames[m],
+      analyses: docsCount,
+      revenueUzs,
+    });
+  }
+
   sendOk(res, {
     byRisk: {
       high: db.documents.filter((d) => d.riskLevel === 'high').length,
@@ -938,6 +1158,9 @@ app.get('/api/admin/analytics', requireAdmin, (_req: AuthenticatedRequest, res: 
       pro: db.users.filter((u) => u.planCode === 'pro').length,
       business: db.users.filter((u) => u.planCode === 'business').length,
     },
+    weeklySeries,
+    monthlySeries,
+    marketConfig: db.settings.marketConfig,
   });
 });
 
@@ -1059,10 +1282,11 @@ app.patch('/api/admin/settings', requireAdmin, (req: AuthenticatedRequest, res: 
     ...(typeof body.allowRegistrations === 'boolean'
       ? { allowRegistrations: body.allowRegistrations }
       : {}),
+    ...(typeof body.snowEnabled === 'boolean' ? { snowEnabled: body.snowEnabled } : {}),
   };
   recordAudit(db, {
     actorId: req.user?.id ?? null,
-    actorEmail: req.user?.email ?? 'open-admin',
+    actorEmail: req.user?.email ?? db.settings.adminUsername,
     action: 'SETTINGS_UPDATED',
     targetType: 'settings',
     targetId: 'global',
@@ -1084,10 +1308,11 @@ app.all('/api/*', (_req: Request, res: Response) => {
 });
 
 // ---------------------------------------------------------------------------
-// Frontend Hosting (Vite dev middleware or built dist/)
+// Frontend Hosting (Vite dev middleware or built dist/) — skipped on Vercel
 // ---------------------------------------------------------------------------
 async function startServer() {
   if (!isProduction) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -1111,7 +1336,12 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start Hujjat AI server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start Hujjat AI server:', err);
+    process.exit(1);
+  });
+}
+
+export { app };
+export default app;
