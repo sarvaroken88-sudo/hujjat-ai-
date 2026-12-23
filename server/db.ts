@@ -45,7 +45,7 @@ export const DEFAULT_PLANS: PlanRecord[] = [
     id: 'pro',
     name: 'Pro',
     audience: 'Faol mutaxassislar va tadbirkorlar uchun',
-    priceMonthlyUzs: 99000,
+    priceMonthlyUzs: 49000,
     monthlyLimit: 50,
     maxFileSizeMb: 15,
     chatEnabled: true,
@@ -61,9 +61,9 @@ export const DEFAULT_PLANS: PlanRecord[] = [
   },
   {
     id: 'business',
-    name: 'Business',
+    name: 'Max',
     audience: 'Kompaniyalar va yuridik bo‘limlar uchun',
-    priceMonthlyUzs: 299000,
+    priceMonthlyUzs: 99000,
     monthlyLimit: 300,
     maxFileSizeMb: 25,
     chatEnabled: true,
@@ -121,7 +121,7 @@ export const DEFAULT_MARKET_CONFIG = {
   samUsdMillions: 38,
   somUsdMillions: 3.2,
   targetUsersCount: 250000,
-  avgArpuUzs: 99000,
+  avgArpuUzs: 49000,
   annualGrowthPct: 34,
   note: 'O‘zbekiston bo‘yicha kichik biznes, yuridik xizmatlar va kredit/ijara hujjat aylanmasi asosida baholangan.',
 };
@@ -148,6 +148,7 @@ function createDefaultDb(): DbSchema {
       adminUsername: process.env.ADMIN_USERNAME?.trim() || 'admin123',
       adminPasswordHash: hashDefaultPassword(process.env.ADMIN_PASSWORD || '123admin'),
       snowEnabled: true,
+      telegramBotUsername: '',
       aiConfig: { ...DEFAULT_AI_CONFIG },
       marketConfig: { ...DEFAULT_MARKET_CONFIG },
     },
@@ -202,10 +203,23 @@ export function getDb(): DbSchema {
       usersList.push(createDemoUser());
       migrated = true;
     }
+    const plansList =
+      Array.isArray(parsed.plans) && parsed.plans.length > 0 ? [...parsed.plans] : defaults.plans;
+    for (const plan of plansList) {
+      if (plan.id === 'pro' && plan.priceMonthlyUzs === 99000) {
+        plan.priceMonthlyUzs = 49000;
+        migrated = true;
+      }
+      if (plan.id === 'business' && (plan.priceMonthlyUzs === 299000 || plan.name === 'Business')) {
+        plan.name = 'Max';
+        if (plan.priceMonthlyUzs === 299000) plan.priceMonthlyUzs = 99000;
+        migrated = true;
+      }
+    }
     cachedDb = {
       users: usersList,
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
-      plans: Array.isArray(parsed.plans) && parsed.plans.length > 0 ? parsed.plans : defaults.plans,
+      plans: plansList,
       documents: Array.isArray(parsed.documents) ? parsed.documents : [],
       payments: Array.isArray(parsed.payments) ? parsed.payments : [],
       auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],

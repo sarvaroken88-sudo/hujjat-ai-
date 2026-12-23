@@ -188,6 +188,7 @@ export interface PlatformSettings {
   adminUsername: string;
   adminPasswordHash: string | null;
   snowEnabled: boolean;
+  telegramBotUsername: string;
   aiConfig: AiProviderConfig;
   marketConfig: MarketSizeConfig;
 }

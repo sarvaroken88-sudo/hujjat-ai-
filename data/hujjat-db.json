@@ -33,8 +33,8 @@
       "isBlocked": false,
       "preferredDepth": "standard",
       "createdAt": "2026-12-23T15:01:38.347Z",
-      "updatedAt": "2026-12-23T15:01:38.475Z",
-      "lastLoginAt": "2026-12-23T15:01:38.475Z"
+      "updatedAt": "2026-12-23T15:38:12.342Z",
+      "lastLoginAt": "2026-12-23T15:38:12.342Z"
     }
   ],
   "sessions": [
@@ -53,6 +53,14 @@
       "userAgent": "node",
       "createdAt": "2026-12-23T15:01:38.477Z",
       "expiresAt": "2027-01-22T15:01:38.477Z"
+    },
+    {
+      "id": "ses_e7fbd6652a71f09411fd",
+      "userId": "user_demo_hujjat",
+      "tokenHash": "3c63148358c4ab055d24e576965751c7a210f19fe1773d5f4d13b82b277f8120",
+      "userAgent": "node",
+      "createdAt": "2026-12-23T15:38:12.344Z",
+      "expiresAt": "2027-01-22T15:38:12.344Z"
     }
   ],
   "plans": [
@@ -78,7 +86,7 @@
       "id": "pro",
       "name": "Pro",
       "audience": "Faol mutaxassislar va tadbirkorlar uchun",
-      "priceMonthlyUzs": 99000,
+      "priceMonthlyUzs": 49000,
       "monthlyLimit": 50,
       "maxFileSizeMb": 15,
       "chatEnabled": true,
@@ -94,9 +102,9 @@
     },
     {
       "id": "business",
-      "name": "Business",
+      "name": "Max",
       "audience": "Kompaniyalar va yuridik bo‘limlar uchun",
-      "priceMonthlyUzs": 299000,
+      "priceMonthlyUzs": 99000,
       "monthlyLimit": 300,
       "maxFileSizeMb": 25,
       "chatEnabled": true,
@@ -397,6 +405,76 @@
   "payments": [],
   "auditLogs": [
     {
+      "id": "log_074c1c8fc525c754db5a",
+      "createdAt": "2026-12-23T15:38:19.607Z",
+      "actorId": "user_demo_hujjat",
+      "actorEmail": "demo@hujjat-ai.uz",
+      "action": "DOCUMENT_DELETED",
+      "targetType": "document",
+      "targetId": "doc_d453fc438cbbbdeda95e",
+      "details": "Tezlik testi"
+    },
+    {
+      "id": "log_5a36c3b81e4d2b62b78d",
+      "createdAt": "2026-12-23T15:38:19.601Z",
+      "actorId": "user_demo_hujjat",
+      "actorEmail": "demo@hujjat-ai.uz",
+      "action": "DOCUMENT_ANALYZED",
+      "targetType": "document",
+      "targetId": "doc_d453fc438cbbbdeda95e",
+      "details": "Tezlik testi (high)"
+    },
+    {
+      "id": "log_68018af7d1e806f313b3",
+      "createdAt": "2026-12-23T15:38:12.343Z",
+      "actorId": "user_demo_hujjat",
+      "actorEmail": "demo@hujjat-ai.uz",
+      "action": "USER_LOGIN",
+      "targetType": "user",
+      "targetId": "user_demo_hujjat",
+      "details": "Tizimga kirdi"
+    },
+    {
+      "id": "log_8fb726253e16fd2ecb92",
+      "createdAt": "2026-12-23T15:37:48.565Z",
+      "actorId": null,
+      "actorEmail": "admin123",
+      "action": "ADMIN_LOGIN",
+      "targetType": "admin",
+      "targetId": "admin123",
+      "details": "Admin panelga kirdi"
+    },
+    {
+      "id": "log_deb96246ffadb6843046",
+      "createdAt": "2026-12-23T15:33:47.162Z",
+      "actorId": null,
+      "actorEmail": "admin123",
+      "action": "ADMIN_LOGIN",
+      "targetType": "admin",
+      "targetId": "admin123",
+      "details": "Admin panelga kirdi"
+    },
+    {
+      "id": "log_d8fec90991ed0507b22c",
+      "createdAt": "2026-12-23T15:32:00.432Z",
+      "actorId": null,
+      "actorEmail": "admin123",
+      "action": "ADMIN_LOGIN",
+      "targetType": "admin",
+      "targetId": "admin123",
+      "details": "Admin panelga kirdi"
+    },
+    {
+      "id": "log_e8488b2a9f25698582d4",
+      "createdAt": "2026-12-23T15:27:35.107Z",
+      "actorId": null,
+      "actorEmail": "admin123",
+      "action": "ADMIN_LOGIN",
+      "targetType": "admin",
+      "targetId": "admin123",
+      "details": "Admin panelga kirdi"
+    },
+    {
       "id": "log_9e10bedb7b148a806b76",
       "createdAt": "2026-12-23T15:01:38.535Z",
       "actorId": null,
@@ -540,6 +618,7 @@
     "adminUsername": "admin123",
     "adminPasswordHash": "scrypt:2378cfc0aa87e6e513a9cc5457c87a4e:ca87b15d6652f91102d94f4610769d5a0c521d8d56dc7d28663a26c7a5dd96913e93d4eb63c2810fc62f8d2949e4d3691cb2fde85a0c5b5bcfec8a0dd027075c",
     "snowEnabled": true,
+    "telegramBotUsername": "",
     "aiConfig": {
       "provider": "gemini",
       "providerLabel": "Google Gemini",

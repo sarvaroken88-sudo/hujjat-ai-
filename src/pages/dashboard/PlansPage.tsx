@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { ApiError, apiRequest } from '../../lib/api';
@@ -8,6 +9,7 @@ import type { PaymentRecord, Plan } from '../../types';
 export function PlansPage() {
   const { user, refreshUser } = useAuth();
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [method, setMethod] = useState<'click' | 'payme' | 'uzcard'>('click');
   const [loading, setLoading] = useState(true);
@@ -31,6 +33,9 @@ export function PlansPage() {
       );
       showToast(data.message, 'success');
       await refreshUser();
+      if (data.payment) {
+        navigate(`/dashboard/billing?code=${encodeURIComponent(data.payment.referenceCode)}`);
+      }
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Xatolik yuz berdi.', 'error');
     } finally {

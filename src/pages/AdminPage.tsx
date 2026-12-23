@@ -117,8 +117,17 @@ interface PlatformPublicSettings {
   allowRegistrations: boolean;
   adminUsername: string;
   snowEnabled: boolean;
+  telegramBotUsername?: string;
   aiConfig: AiConfig;
   marketConfig: MarketConfig;
+}
+
+interface TelegramStatusInfo {
+  tokenConfigured: boolean;
+  adminChatConfigured: boolean;
+  webhookSecretConfigured: boolean;
+  autoPaymentSecretConfigured: boolean;
+  ready: boolean;
 }
 
 const DEFAULT_MARKET: MarketConfig = {
@@ -197,13 +206,24 @@ export function AdminPage() {
     bankDetails: '',
     supportEmail: '',
     supportPhone: '',
+    telegramBotUsername: '',
     allowRegistrations: true,
   });
+
+  // Telegram bot status & actions
+  const [tgStatus, setTgStatus] = useState<TelegramStatusInfo>({
+    tokenConfigured: false,
+    adminChatConfigured: false,
+    webhookSecretConfigured: false,
+    autoPaymentSecretConfigured: false,
+    ready: false,
+  });
+  const [tgBusy, setTgBusy] = useState(false);
 
   const loadAllData = useCallback(async () => {
     setLoadingData(true);
     try {
-      const [dashRes, analyticsRes, usersRes, paymentsRes, logsRes, settingsRes, aiRes] =
+      const [dashRes, analyticsRes, usersRes, paymentsRes, logsRes, settingsRes, aiRes, tgRes] =
         await Promise.all([
           apiRequest<{ stats: DashboardStats }>('/api/admin/dashboard'),
           apiRequest<AnalyticsData>('/api/admin/analytics'),
@@ -214,6 +234,7 @@ export function AdminPage() {
           apiRequest<{ aiConfig: AiConfig; status: AiStatus; presets: AiPreset[] }>(
             '/api/admin/ai-config'
           ),
+          apiRequest<{ status: TelegramStatusInfo }>('/api/admin/telegram/status'),
         ]);
 
       setStats(dashRes.stats);
@@ -230,6 +251,7 @@ export function AdminPage() {
         bankDetails: settingsRes.settings.bankDetails || '',
         supportEmail: settingsRes.settings.supportEmail || '',
         supportPhone: settingsRes.settings.supportPhone || '',
+        telegramBotUsername: settingsRes.settings.telegramBotUsername || '',
         allowRegistrations: Boolean(settingsRes.settings.allowRegistrations),
       });
 
@@ -239,6 +261,7 @@ export function AdminPage() {
       setAiConfig(aiRes.aiConfig);
       setAiStatus(aiRes.status);
       setAiPresets(aiRes.presets);
+      setTgStatus(tgRes.status);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setAdminToken(null);
@@ -520,7 +543,7 @@ export function AdminPage() {
       return [
         { label: 'Bepul', value: analytics.byPlan.free, color: '#0EA5E9' },
         { label: 'Pro', value: analytics.byPlan.pro, color: '#22C55E' },
-        { label: 'Biznes', value: analytics.byPlan.business, color: '#F43F5E' },
+        { label: 'Max', value: analytics.byPlan.business, color: '#F43F5E' },
       ];
     }
     return [
@@ -1604,7 +1627,7 @@ export function AdminPage() {
                           >
                             <option value="free">Bepul</option>
                             <option value="pro">Pro</option>
-                            <option value="business">Biznes</option>
+                            <option value="business">Max</option>
                           </select>
                         </td>
                         <td className="px-4 py-3.5">
@@ -1937,6 +1960,24 @@ export function AdminPage() {
                     </div>
                   </div>
 
+                  <div>
+                    <label className="mb-1 block text-xs text-slate-400">
+                      Telegram bot username (@ belgisisiz)
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.telegramBotUsername}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          telegramBotUsername: e.target.value.replace(/^@+/, ''),
+                        }))
+                      }
+                      placeholder="hujjat_ai_bot"
+                      className="w-full rounded-lg border border-[#2B3340] bg-[#0D1117] px-3 py-2 font-mono text-sm text-white placeholder-slate-500 outline-none focus:border-sky-500"
+                    />
+                  </div>
+
                   <button
                     type="submit"
                     disabled={savingSettings}
@@ -1945,6 +1986,96 @@ export function AdminPage() {
                     {savingSettings ? 'Saqlanmoqda...' : 'Sozlamalarni saqlash'}
                   </button>
                 </form>
+              </section>
+
+              <section className="rounded-xl border border-[#262C36] bg-[#161B22] p-5 xl:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-white">
+                      Telegram Bot va Avto-to‘lov ulanishi
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      Pul tushganda bot orqali 1 klikda tasdiqlash yoki bank/SMS webhook orqali avtomatik yoqish
+                    </p>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold ${
+                      tgStatus.ready
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                        : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                    }`}
+                  >
+                    {tgStatus.ready ? 'Bot ulangan' : 'Secrets kutilmoqda'}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+                  {[
+                    { name: 'TELEGRAM_BOT_TOKEN', ok: tgStatus.tokenConfigured },
+                    { name: 'TELEGRAM_ADMIN_CHAT_ID', ok: tgStatus.adminChatConfigured },
+                    { name: 'TELEGRAM_WEBHOOK_SECRET', ok: tgStatus.webhookSecretConfigured },
+                    { name: 'PAYMENT_WEBHOOK_SECRET', ok: tgStatus.autoPaymentSecretConfigured },
+                  ].map((item) => (
+                    <div
+                      key={item.name}
+                      className="rounded-lg border border-[#262C36] bg-[#0D1117] px-3 py-2.5 flex items-center justify-between gap-2"
+                    >
+                      <span className="font-mono text-[11px] text-slate-300 truncate">{item.name}</span>
+                      <span
+                        className={`shrink-0 font-semibold ${
+                          item.ok ? 'text-emerald-400' : 'text-slate-500'
+                        }`}
+                      >
+                        {item.ok ? 'Bor' : 'Yo‘q'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="mt-3 text-xs text-slate-400">
+                  Maxfiy bot tokenni serverdagi <strong className="text-slate-200">Settings → Secrets</strong> bo‘limiga qo‘shing.
+                  Avtomatik tasdiqlash manzili: <span className="font-mono text-sky-400">/api/payments/auto-confirm</span>
+                </p>
+
+                <div className="mt-4 flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    disabled={tgBusy || !tgStatus.ready}
+                    onClick={() => {
+                      setTgBusy(true);
+                      apiRequest<{ message: string }>('/api/admin/telegram/test', {
+                        method: 'POST',
+                      })
+                        .then((r) => notify(r.message, 'success'))
+                        .catch((err) =>
+                          notify(err instanceof Error ? err.message : 'Xatolik.', 'error')
+                        )
+                        .finally(() => setTgBusy(false));
+                    }}
+                    className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-4 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 disabled:opacity-50"
+                  >
+                    Test xabar yuborish
+                  </button>
+                  <button
+                    type="button"
+                    disabled={tgBusy || !tgStatus.tokenConfigured}
+                    onClick={() => {
+                      setTgBusy(true);
+                      apiRequest<{ message: string }>('/api/admin/telegram/set-webhook', {
+                        method: 'POST',
+                        body: JSON.stringify({ baseUrl: window.location.origin }),
+                      })
+                        .then((r) => notify(r.message, 'success'))
+                        .catch((err) =>
+                          notify(err instanceof Error ? err.message : 'Xatolik.', 'error')
+                        )
+                        .finally(() => setTgBusy(false));
+                    }}
+                    className="rounded-lg border border-[#2B3340] bg-[#0D1117] px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-[#1C222B] disabled:opacity-50"
+                  >
+                    Webhookni ulash
+                  </button>
+                </div>
               </section>
             </div>
           )}

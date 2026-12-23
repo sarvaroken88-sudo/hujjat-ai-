@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import multer from 'multer';
@@ -30,6 +31,16 @@ import {
   toPublicUser,
 } from './server/db.ts';
 import { analyzeDocumentWithGemini, chatWithDocumentGemini } from './server/gemini.ts';
+import {
+  answerTelegramCallback,
+  editTelegramMessageText,
+  getTelegramEnv,
+  getTelegramStatus,
+  notifyAdminPaymentViaTelegram,
+  registerTelegramWebhook,
+  sendTelegramMessage,
+  sendTelegramTestMessage,
+} from './server/telegram.ts';
 import type { DocumentAnalysisRecord, PlanCode } from './server/types.ts';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -93,6 +104,8 @@ app.get('/api/payments/methods', (_req: Request, res: Response) => {
       cardHolder: db.settings.cardHolder,
       bankDetails: db.settings.bankDetails,
       supportPhone: db.settings.supportPhone,
+      telegramBotUsername: db.settings.telegramBotUsername || '',
+      telegramBotEnabled: getTelegramStatus().ready,
     },
   });
 });
@@ -746,7 +759,7 @@ app.get('/api/payments/history', requireAuth, (req: AuthenticatedRequest, res: R
   sendOk(res, { payments });
 });
 
-app.post('/api/subscriptions/checkout', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+app.post('/api/subscriptions/checkout', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   const db = getDb();
   const user = db.users.find((u) => u.id === req.user!.id);
   if (!user) {
@@ -766,7 +779,7 @@ app.post('/api/subscriptions/checkout', requireAuth, (req: AuthenticatedRequest,
     user.planCode = 'free';
     user.updatedAt = new Date().toISOString();
     saveDb(db);
-    sendOk(res, { user: toPublicUser(db, user), payment: null, message: 'Bepul tarif faollashtirildi.' });
+    sendOk(res, { user: toPublicUser(db, user), payment: null, telegramNotified: false, message: 'Bepul tarif faollashtirildi.' });
     return;
   }
 
@@ -796,14 +809,221 @@ app.post('/api/subscriptions/checkout', requireAuth, (req: AuthenticatedRequest,
   });
   saveDb(db);
 
+  const telegramNotified = await notifyAdminPaymentViaTelegram(payment, plan.name).catch(() => false);
+
   sendOk(
     res,
     {
       payment,
-      message: `To‘lov so‘rovi (${payment.referenceCode}) yaratildi. Admin tasdiqlagandan so‘ng tarif faollashadi.`,
+      telegramNotified,
+      message: telegramNotified
+        ? `To‘lov kodi (${payment.referenceCode}) yaratildi va Telegram botga yuborildi. Tasdiqlangach tarif avtomatik faollashadi!`
+        : `To‘lov kodi (${payment.referenceCode}) yaratildi. Kartaga o‘tkazib bo‘lgach, tasdiqlash kutilmoqda.`,
     },
     201
   );
+});
+
+// Shared helper to finalize a pending payment and upgrade user plan automatically
+function finalizePayment(
+  paymentId: string,
+  status: 'approved' | 'rejected',
+  actorEmail: string,
+  actionNote: string
+) {
+  const db = getDb();
+  const payment = db.payments.find((p) => p.id === paymentId);
+  if (!payment) return null;
+  if (payment.status !== 'pending') return { payment, alreadyProcessed: true };
+
+  payment.status = status;
+  payment.updatedAt = new Date().toISOString();
+  let upgradedUserEmail = payment.userEmail;
+  if (status === 'approved') {
+    const user = db.users.find((u) => u.id === payment.userId);
+    if (user) {
+      user.planCode = payment.planCode;
+      user.updatedAt = payment.updatedAt;
+      upgradedUserEmail = user.email;
+    }
+  }
+  recordAudit(db, {
+    actorId: null,
+    actorEmail,
+    action: status === 'approved' ? 'PAYMENT_APPROVED' : 'PAYMENT_REJECTED',
+    targetType: 'payment',
+    targetId: payment.id,
+    details: `${payment.referenceCode} (${upgradedUserEmail}) — ${actionNote}`,
+  });
+  saveDb(db);
+  return { payment, alreadyProcessed: false };
+}
+
+// ---------------------------------------------------------------------------
+// Telegram Bot Webhook & Auto-Payment Confirmation Webhook
+// ---------------------------------------------------------------------------
+app.post('/api/telegram/webhook', async (req: Request, res: Response) => {
+  const env = getTelegramEnv();
+  if (env.webhookSecret) {
+    const headerSecret = String(req.headers['x-telegram-bot-api-secret-token'] || '');
+    const a = Buffer.from(headerSecret);
+    const b = Buffer.from(env.webhookSecret);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      res.status(403).json({ ok: false, error: 'INVALID_WEBHOOK_SECRET' });
+      return;
+    }
+  }
+
+  const update = (req.body ?? {}) as Record<string, unknown>;
+
+  // Handle inline approve/reject button clicks from admin
+  const cb = update.callback_query as
+    | {
+        id?: string;
+        data?: string;
+        from?: { id?: number; username?: string };
+        message?: { chat?: { id?: number }; message_id?: number };
+      }
+    | undefined;
+
+  if (cb && cb.id && cb.data && cb.message?.chat?.id && cb.message.message_id) {
+    const chatId = String(cb.message.chat.id);
+    if (!env.adminChatId || chatId !== env.adminChatId) {
+      await answerTelegramCallback(cb.id, 'Ruxsat yo‘q: faqat admin tasdiqlay oladi.');
+      res.json({ ok: true });
+      return;
+    }
+
+    const match = /^(approve|reject):([a-zA-Z0-9_-]+)$/.exec(cb.data);
+    if (match) {
+      const action = match[1] === 'approve' ? 'approved' : 'rejected';
+      const paymentId = match[2];
+      const actor = cb.from?.username ? `tg:@${cb.from.username}` : `tg:${chatId}`;
+      const result = finalizePayment(paymentId, action, actor, `Telegram bot orqali (${action})`);
+      if (!result) {
+        await answerTelegramCallback(cb.id, 'To‘lov topilmadi.');
+      } else if (result.alreadyProcessed) {
+        await answerTelegramCallback(cb.id, `Bu to‘lov allaqachon: ${result.payment.status}`);
+      } else {
+        const p = result.payment;
+        const plan = getPlan(getDb(), p.planCode);
+        const statusLine =
+          action === 'approved'
+            ? `<b>✅ Tasdiqlandi va ${plan.name} tarifi faollashdi!</b>`
+            : `<b>❌ To‘lov rad etildi.</b>`;
+        await answerTelegramCallback(
+          cb.id,
+          action === 'approved' ? 'Tasdiqlandi! Tarif faollashdi.' : 'Rad etildi.'
+        );
+        await editTelegramMessageText(
+          chatId,
+          cb.message.message_id,
+          `${statusLine}\n\n<b>Kod:</b> <code>${p.referenceCode}</code>\n<b>Foydalanuvchi:</b> ${p.userName} (${p.userEmail})\n<b>Summa:</b> ${p.amountUzs.toLocaleString('uz-UZ')} so‘m`
+        );
+      }
+    }
+    res.json({ ok: true });
+    return;
+  }
+
+  // Handle /start commands from users checking their payment status
+  const msg = update.message as
+    | { text?: string; chat?: { id?: number } }
+    | undefined;
+  if (msg?.text && msg.chat?.id) {
+    const trimmed = msg.text.trim();
+    const startMatch = /^\/start(?:\s+(HJ-\d+))?/i.exec(trimmed);
+    if (startMatch) {
+      const refCode = startMatch[1]?.toUpperCase();
+      if (refCode) {
+        const db = getDb();
+        const payment = db.payments.find((p) => p.referenceCode.toUpperCase() === refCode);
+        if (payment) {
+          const plan = getPlan(db, payment.planCode);
+          const statusUz =
+            payment.status === 'approved'
+              ? 'Tasdiqlangan ✅ (tarif faol!)'
+              : payment.status === 'rejected'
+                ? 'Rad etilgan ❌'
+                : 'Kutilmoqda ⏳ (pul tushgach avtomatik faollashadi)';
+          await sendTelegramMessage(
+            msg.chat.id,
+            `<b>Hujjat AI — To‘lov holati</b>\n\n<b>Kod:</b> <code>${payment.referenceCode}</code>\n<b>Tarif:</b> ${plan.name}\n<b>Summa:</b> ${payment.amountUzs.toLocaleString('uz-UZ')} so‘m\n<b>Holat:</b> ${statusUz}\n\nKarta: <code>${db.settings.cardNumber}</code>\nAloqa: ${db.settings.supportPhone}`
+          );
+        } else {
+          await sendTelegramMessage(
+            msg.chat.id,
+            `Kod <code>${refCode}</code> topilmadi. Saytdagi To‘lovlar sahifasidan tekshirib ko‘ring.`
+          );
+        }
+      } else {
+        await sendTelegramMessage(
+          msg.chat.id,
+          `<b>Hujjat AI Telegram Botga xush kelibsiz!</b>\n\nTarif to‘lovlari holatini tekshirish uchun saytdagi “Telegram botda ochish” tugmasini bosing yoki <code>/start HJ-XXXXXX</code> yuboring.`
+        );
+      }
+    }
+  }
+
+  res.json({ ok: true });
+});
+
+// Automated payment confirmation endpoint for bank/SMS/Click/Payme forwarders
+app.post('/api/payments/auto-confirm', (req: Request, res: Response) => {
+  const env = getTelegramEnv();
+  if (!env.autoPaymentSecret) {
+    sendError(
+      res,
+      503,
+      'AUTO_PAYMENT_DISABLED',
+      'PAYMENT_WEBHOOK_SECRET serverda sozlanmagan.'
+    );
+    return;
+  }
+
+  const provided = String(req.headers['x-payment-secret'] || '');
+  const a = Buffer.from(provided);
+  const b = Buffer.from(env.autoPaymentSecret);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    sendError(res, 403, 'INVALID_PAYMENT_SECRET', 'Noto‘g‘ri webhook kaliti.');
+    return;
+  }
+
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const refCode = typeof body.referenceCode === 'string' ? body.referenceCode.trim().toUpperCase() : '';
+  const amountUzs = typeof body.amountUzs === 'number' ? Math.round(body.amountUzs) : 0;
+  const note = typeof body.note === 'string' ? body.note.trim().slice(0, 200) : 'Avto-to‘lov';
+
+  const db = getDb();
+  let matched = refCode
+    ? db.payments.find((p) => p.status === 'pending' && p.referenceCode.toUpperCase() === refCode)
+    : undefined;
+
+  // Fallback: exact amount match only if there is a single pending payment with that exact sum
+  if (!matched && amountUzs > 0) {
+    const candidates = db.payments.filter(
+      (p) => p.status === 'pending' && p.amountUzs === amountUzs
+    );
+    if (candidates.length === 1) {
+      matched = candidates[0];
+    }
+  }
+
+  if (!matched) {
+    sendError(res, 404, 'PAYMENT_NOT_MATCHED', 'Mos kutilayotgan to‘lov topilmadi.');
+    return;
+  }
+
+  const result = finalizePayment(matched.id, 'approved', 'auto-webhook', `Avto-tasdiq: ${note}`);
+  if (!result) {
+    sendError(res, 404, 'NOT_FOUND', 'To‘lov topilmadi.');
+    return;
+  }
+
+  sendOk(res, {
+    payment: result.payment,
+    autoConfirmed: true,
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1283,6 +1503,15 @@ app.patch('/api/admin/settings', requireAdmin, (req: AuthenticatedRequest, res: 
       ? { allowRegistrations: body.allowRegistrations }
       : {}),
     ...(typeof body.snowEnabled === 'boolean' ? { snowEnabled: body.snowEnabled } : {}),
+    ...(typeof body.telegramBotUsername === 'string'
+      ? {
+          telegramBotUsername: body.telegramBotUsername
+            .trim()
+            .replace(/^@+/, '')
+            .replace(/[^a-zA-Z0-9_]/g, '')
+            .slice(0, 64),
+        }
+      : {}),
   };
   recordAudit(db, {
     actorId: req.user?.id ?? null,
@@ -1295,6 +1524,54 @@ app.patch('/api/admin/settings', requireAdmin, (req: AuthenticatedRequest, res: 
   saveDb(db);
   const { adminPasswordHash, ...publicSettings } = db.settings;
   sendOk(res, { settings: publicSettings, passwordProtected: Boolean(adminPasswordHash) });
+});
+
+app.get('/api/admin/telegram/status', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
+  const db = getDb();
+  sendOk(res, {
+    status: getTelegramStatus(),
+    telegramBotUsername: db.settings.telegramBotUsername || '',
+  });
+});
+
+app.post('/api/admin/telegram/test', requireAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+  const result = await sendTelegramTestMessage();
+  if (!result.ok) {
+    sendError(
+      res,
+      400,
+      'TELEGRAM_TEST_FAILED',
+      result.description || 'Telegram botga test xabar yuborib bo‘lmadi.'
+    );
+    return;
+  }
+  sendOk(res, { sent: true, message: 'Test xabar Telegram adminga yuborildi!' });
+});
+
+app.post('/api/admin/telegram/set-webhook', requireAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  const originFromBody = typeof req.body?.baseUrl === 'string' ? req.body.baseUrl.trim() : '';
+  const appUrl = (originFromBody || process.env.APP_URL || '').replace(/\/+$/, '');
+  if (!appUrl || !/^https:\/\//i.test(appUrl)) {
+    sendError(
+      res,
+      400,
+      'INVALID_WEBHOOK_URL',
+      'Telegram webhook uchun https:// bilan boshlanadigan sayt manzilini kiriting.'
+    );
+    return;
+  }
+  const webhookUrl = `${appUrl}/api/telegram/webhook`;
+  const result = await registerTelegramWebhook(webhookUrl);
+  if (!result.ok) {
+    sendError(
+      res,
+      400,
+      'TELEGRAM_WEBHOOK_FAILED',
+      result.description || 'Webhookni ulab bo‘lmadi.'
+    );
+    return;
+  }
+  sendOk(res, { webhookUrl, message: 'Telegram webhook muvaffaqiyatli ulandi!' });
 });
 
 app.get('/api/admin/audit-logs', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
