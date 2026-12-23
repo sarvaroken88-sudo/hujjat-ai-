@@ -1,0 +1,6 @@
+{
+  "name": "Hujjat AI",
+  "description": "Murakkab shartnoma, bank, soliq va ish hujjatlarini sun'iy intellekt yordamida oddiy o‘zbek tilida tahlil qilish va xavfli bandlarni aniqlash platformasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
